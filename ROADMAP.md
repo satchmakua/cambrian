@@ -2279,7 +2279,7 @@ deep, but hard to read and without a pull onward. In order:
       goes out of view part way (another tab, a minimised window) the page stops drawing, so the recording
       is dropped and the card says to record it again.
   - **Hosted** (`.github/workflows/pages.yml`): the game is served at
-    <https://satchmakua.github.io/Cambrian/>, on GitHub Pages, so a link made there opens for anyone. Every
+    <https://satchmakua.github.io/cambrian/>, on GitHub Pages, so a link made there opens for anyone. Every
     push to `main` is built and published: the build in one job, the publishing in a second, which alone
     may write to the site.
     - **One build for any address.** The site sits under a path, so the build asks for its own files
@@ -2322,13 +2322,13 @@ deep, but hard to read and without a pull onward. In order:
   - **A production build,** served as files with no dev server: a link opened New game set up as sent; the
     game started as sent, and its card gave the same link back; the postcard had its picture; a line of one
     body recorded (3.9 s, 1.7 MB); after two years passed, a line of eight did (9.9 s, 4.2 MB).
-  - **The build served from under `/Cambrian/`,** by a server that answers 404 for anything outside that
+  - **The build served from under `/cambrian/`,** by a server that answers 404 for anything outside that
     path or not in the folder: the menu came up in its own faces; a planet's map was drawn in New game
     (the bake worker); a link opened New game as sent and the valley started; the card gave its link and
     copied it; the postcard had its picture; a line of one body recorded (3.9 s, 1.7 MB); a year passed in
     15 s (the fast-forward worker), and a line of four recorded (6.5 s, 1.4 MB). Nothing was asked for
     that was not there.
-  - **The hosted game** at <https://satchmakua.github.io/Cambrian/>, the same way and with the same
+  - **The hosted game** at <https://satchmakua.github.io/cambrian/>, the same way and with the same
     results: the card's link was the public address, and its note no longer said the link was this
     computer's alone; a line of one body recorded (3.9 s, 1.7 MB), a year passed in 12 s, and a line of six
     recorded (8.2 s, 2.1 MB). The first publication was up under a minute after the merge.
