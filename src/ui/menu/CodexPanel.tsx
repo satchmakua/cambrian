@@ -8,7 +8,9 @@ import { DISCOVERIES } from '../../sim/discoveries';
 import { PLANET_PRESETS } from '../../sim/planetDesign';
 import { scenarioById, SCENARIOS } from '../../sim/scenarios';
 import { better, readResult, thisWeek, type Challenge, type Result } from '../challenge';
-import { codexCount, insightOf, parseProfile, serializeProfile, UNLOCKS, useProfile, type Unlock, type UnlockKind } from '../profile';
+import { bestiaryOfFile, codexCount, insightOf, parseProfile, serializeProfile, UNLOCKS, useProfile, type Unlock, type UnlockKind } from '../profile';
+import { FORM_COUNT, formsFound } from '../bestiary';
+import { Icon } from './icons';
 import { useStore } from '../store';
 import { Row, Toggle } from './panels';
 
@@ -29,10 +31,12 @@ function unlockName(u: Unlock): string {
 const resultWords = (r: Result) => `${r.won ? 'won' : 'lost'} on day ${r.day}, with ${r.found} discover${r.found === 1 ? 'y' : 'ies'}`;
 
 /**
- * The Codex screen: the discoveries made, the insight earned and what it unlocks, and the weekly challenge.
+ * The Codex screen: the discoveries made, the insight earned and what it unlocks, the weekly challenge, and
+ * the way to the bestiary.
  */
-export function CodexPanel({ onPlay }: { onPlay: (c: Challenge) => void }): ReactElement {
+export function CodexPanel({ onPlay, onBestiary }: { onPlay: (c: Challenge) => void; onBestiary?: () => void }): ReactElement {
   const profile = useProfile();
+  const forms = useMemo(() => formsFound(profile.bestiary).size, [profile.bestiary]);
   const hasGame = useStore((s) => s.hasGame);
   const current = useStore((s) => s.game);
   const insight = insightOf(profile);
@@ -47,7 +51,7 @@ export function CodexPanel({ onPlay }: { onPlay: (c: Challenge) => void }): Reac
   const fileRef = useRef<HTMLInputElement>(null);
   const exportProfile = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([serializeProfile(profile)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([serializeProfile(profile, profile.bestiary)], { type: 'application/json' }));
     a.download = 'cambrian-profile.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -55,7 +59,9 @@ export function CodexPanel({ onPlay }: { onPlay: (c: Challenge) => void }): Reac
   const importProfile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      useProfile.getState().replace(parseProfile(await f.text()));
+      const text = await f.text();
+      useProfile.getState().replace(parseProfile(text));
+      useProfile.getState().replaceBestiary(bestiaryOfFile(text));
       setFileErr(null);
     } catch (e) {
       setFileErr(e instanceof Error ? e.message : 'That file is not a profile.');
@@ -103,6 +109,20 @@ export function CodexPanel({ onPlay }: { onPlay: (c: Challenge) => void }): Reac
           </p>
         )}
       </section>
+
+      {onBestiary && (
+        <section>
+          <h3>The bestiary</h3>
+          <p className="codex-note">
+            Every species that has lived in your worlds: <b>{profile.bestiary.length}</b> so far, {forms} of {FORM_COUNT} forms found.
+          </p>
+          <div className="codex-play">
+            <button onClick={onBestiary}>
+              <Icon name="trilobite" /> Open the bestiary
+            </button>
+          </div>
+        </section>
+      )}
 
       <section>
         <h3>Discoveries</h3>
@@ -157,7 +177,7 @@ export function CodexPanel({ onPlay }: { onPlay: (c: Challenge) => void }): Reac
 
       <section>
         <h3>Your profile</h3>
-        <p className="codex-note">The codex and the unlocks are kept in this browser, apart from any game. Save them to a file to keep them safe, or to carry them to another browser.</p>
+        <p className="codex-note">The codex, the unlocks and the bestiary are kept in this browser, apart from any game. Save them to a file to keep them safe, or to carry them to another browser.</p>
         <div className="codex-play">
           <button className="plain" onClick={exportProfile}>Save to a file</button>
           <button className="plain" onClick={() => fileRef.current?.click()}>Open a file…</button>

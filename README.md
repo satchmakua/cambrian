@@ -37,7 +37,7 @@ can release them into a world and watch what becomes of them.
 **Part 3 is live: the creatures have a world** and evolve in it. That world is a valley, or
 **a planet of your own design**. The game opens on a **main menu**: Continue, New game (name,
 first creature, a valley or a planet, its seed, its cast, its size, or a scenario), Load
-game, Codex, Settings, Controls, Quit. `Esc` opens the in-game menu (save, load, settings,
+game, Codex, Bestiary, Settings, Controls, Quit. `Esc` opens the in-game menu (save, load, settings,
 exit) over any of its three screens. A new player's first game can be **guided**: ten minutes or less from
 breeding three generations to letting them into a valley, watching them meet a hunter, passing a year and
 reading what it did. The **Codex** keeps what your worlds discover by their
@@ -48,7 +48,10 @@ result code to compare. Evolution shows as it happens: a split, a new name, a di
 end of a line slows time, turns the camera to it and dissolves the ancestor's body into the
 descendant's. A pass of time ends on its moments replayed. Species are named as a field guide names
 them, every word true of the animal: a Meadow Strider, *Ceratelaphus fulvus*; a Slate-scaled Deep-perch; a
-daughter species keeps its parent's genus, and a fish line that walks ashore becomes *Ichthyopus*. On a planet, the **ranges** button (a globe) draws where
+daughter species keeps its parent's genus, and a fish line that walks ashore becomes *Ichthyopus*. Each is
+graded by how unusual its form is (Common, Scarce, Rare, Aberrant, and *Incertae sedis* for one that fits no
+known plan) and its card is framed in its grade's colour. The **Bestiary** keeps a page for every species
+that has lived in your worlds, across every game, with a checklist of the forms found. On a planet, the **ranges** button (a globe) draws where
 each species lives on the globe and replays how it spread over a century. Creatures go by their
 build (a trot, a bound, a stride, a waddle, a scuttle) with their feet planted on the ground,
 uphill and down. They call through a vocal tract made from the body (a bear's long and low, a
@@ -70,7 +73,7 @@ laid over it), or as a short clip of its line changing, recorded by the browser 
   and the creature walking or running in place on the gait it has in the valley.
 - **Studio.** A naturalist's bench: the creature from lateral / anterior / dorsal plates (true
   orthographic proportions, scale bars) and a face close-up, an x-ray skeleton, an inspector, a
-  motion preview (walk / run / eat / sleep), and a **Bestiary** of every morphotype side by side.
+  motion preview (walk / run / eat / sleep), and the **type specimens**: every morphotype side by side.
 - **World.** Release creatures into a living ecosystem: a lake, meadows that yellow where herds
   graze, fruit-bearing woods, day and night, seasons, weather and dry years. Every creature's diet,
   speed, senses, weapons, armour, and how well it swims, walks and flies, are read off its anatomy;
@@ -199,8 +202,8 @@ src/world/    # the World screen: landscape, actors and markers, sky/day-night, 
               # (ShareCard.tsx over postcard.ts, clip.ts and recordClip.ts)
 src/ui/       # React + Zustand store (lineage tree + current + litter + view, localStorage),
               # the menus (ui/menu), saved games (saves.ts, game.ts), settings (settings.ts), the
-              # player's codex and unlocks (profile.ts), the guided first game (guide.ts) and a
-              # world as a link (worldLink.ts, invite.ts)
+              # player's codex, bestiary and unlocks (profile.ts, bestiary.ts), the guided first
+              # game (guide.ts) and a world as a link (worldLink.ts, invite.ts)
 tests/        # engine / sim / viewer: determinism, fuzz, anatomy, rig, ecosystem behaviour
 ```
 

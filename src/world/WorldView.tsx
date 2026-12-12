@@ -16,6 +16,7 @@ import { PlanetScene } from './planet/PlanetScene';
 import { usePanel } from './usePanel';
 import { TreeOfLife } from './TreeOfLife';
 import { SpeciesCard } from './SpeciesCard';
+import { TierPill, gradedClass } from './TierPill';
 import { ShareCard } from './ShareCard';
 import { useWorldUi, getWorld, populate, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
 import { DAY_LENGTH, YEAR_DAYS, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
@@ -442,6 +443,17 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     if (older.length) news.unshift({ key: `older:${w.time}`, title: older.length === 1 ? discoveryById(older[0].found.id)?.title ?? 'A discovery' : `${older.length} discoveries`, text: older.length === 1 ? older[0].found.text : someOf(older.map((m) => discoveryById(m.found.id)?.title ?? m.found.id)), gained: older.reduce((n, m) => n + m.gained, 0), first: older.some((m) => m.first), id: undefined });
     setFoundNews((l) => [...l, ...news].slice(-3));
   }, [snap?.found, holdsMoment]);
+  // the bestiary (ui/bestiary.ts): every species this world has had, written into the player's profile a few
+  // seconds apart as the world runs, and once more as the view closes
+  const noted = useRef(0);
+  useEffect(() => {
+    if (!snap) return;
+    const now = performance.now();
+    if (now - noted.current < 4000) return;
+    noted.current = now;
+    useProfile.getState().noteWorld(getWorld(), useStore.getState().game.name);
+  }, [snap]);
+  useEffect(() => () => useProfile.getState().noteWorld(getWorld(), useStore.getState().game.name), []);
   useEffect(() => {
     if (foundNews.length === 0) return;
     const t = setTimeout(() => setFoundNews((l) => l.slice(1)), 15000);
@@ -1034,7 +1046,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       )}
 
       {sel && panel && (
-        <aside className={`critter${critterP.folded ? ' folded' : ''}`} ref={critterP.ref}>
+        <aside className={`critter${critterP.folded ? ' folded' : ''}${gradedClass(sel.tier)}`} ref={critterP.ref}>
           <div className={`critter-head ${critterP.head.className}`} onPointerDown={critterP.head.onPointerDown} onDoubleClick={critterP.head.onDoubleClick} title="drag to move it; double-click to put it back">
             <h3>
               <button className="link" onClick={() => setCard(sel.speciesId)} title="its species' record">
@@ -1058,6 +1070,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
             </div>
           </div>
           <p className="doing">
+            <TierPill tier={sel.tier} />
             {sel.adult ? 'adult' : 'juvenile'} · gen {sel.generation} · <b>{sel.raiding ? 'raiding a nest' : sel.nesting && sel.action === 'wander' ? 'minding its nest' : ACTION_LABEL[sel.action] ?? sel.action}{sel.flying ? ' · on the wing' : ''}</b>
           </p>
           <Bar label="energy" v={sel.energy} color="#ffd04a" />

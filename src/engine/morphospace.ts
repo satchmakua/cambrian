@@ -232,6 +232,8 @@ interface Centroid {
   covers: Set<CoveringType>;
 }
 let CENTROIDS: Centroid[] | null = null;
+/** the descriptors of every body the centroids were sampled from, each plan's in turn */
+const LIBRARY: number[][] = [];
 
 function centroids(): Centroid[] {
   if (CENTROIDS) return CENTROIDS;
@@ -249,10 +251,22 @@ function centroids(): Centroid[] {
       for (let i = 0; i < d.flags.length; i++) fl[i] += d.flags[i];
       for (let i = 0; i < DIMS; i++) v[i] += d.d[i];
       covers.add(d.cover);
+      LIBRARY.push(d.d);
     }
     return { id, v: v.map((x) => x / N), iv: acc!.map((x) => x / N), fl: fl!.map((x) => x / N), covers };
   });
   return CENTROIDS;
+}
+
+/**
+ * The library of known forms: the descriptor of every body the plans' centroids are sampled from (sixteen of
+ * each plan, as the generator makes them). What a form's rarity is weighed against (sim/rarity.ts).
+ *
+ * @returns The descriptors.
+ */
+export function libraryForms(): readonly (readonly number[])[] {
+  centroids();
+  return LIBRARY;
 }
 
 /** The morphotype a creature reads as, and how clearly. */

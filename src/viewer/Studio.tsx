@@ -14,7 +14,7 @@
  *
  * All five viewports share ONE WebGL context via drei `<View>` (scissored sub-views of one canvas),
  * one prefiltered environment, and one cached smooth surface — so the bench costs little more than
- * the main stage. The Bestiary tab lays out one specimen of every morphotype the same way.
+ * the main stage. The type specimens tab lays out one specimen of every morphotype the same way.
  */
 import { type ReactElement, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
@@ -665,7 +665,7 @@ export function Studio({
         <h1>Cambrian</h1>
         <nav className="tabs">
           <button className={tab === 'bench' ? 'active' : ''} onClick={() => setTab('bench')}>Specimen</button>
-          <button className={tab === 'bestiary' ? 'active' : ''} onClick={() => setTab('bestiary')}>Bestiary</button>
+          <button className={tab === 'bestiary' ? 'active' : ''} onClick={() => setTab('bestiary')}>Type specimens</button>
         </nav>
         <div className="studio-tools">
           <label><input type="checkbox" checked={overlays.skeleton} onChange={(e) => setOverlays((o) => ({ ...o, skeleton: e.target.checked }))} /> Skeleton</label>
