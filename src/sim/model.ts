@@ -184,7 +184,10 @@ export type DeathCause = 'starvation' | 'predation' | 'old age' | 'culled';
 /** A species: its name, its kind, its founder, its line, and its history. */
 export interface Species {
   id: number;
+  /** its common name, a field guide's: "Ash-backed Stilt-hart" (a world from before these names: "rodent α") */
   name: string;
+  /** its binomial: "Dolichocerus cinereus" (none in a world from before these names) */
+  latin?: string;
   kind: string; // nearest morphotype attractor
   founder: Genome;
   descriptor: number[];
@@ -758,13 +761,13 @@ export function liveCount(w: World): number {
 }
 
 /**
- * "a rodent α", "an ungulate β": a species' name with its article, for the journal.
+ * "an Ash-backed Stilt-hart", "a One-eyed Gaper": a species' name with its article, for the journal.
  *
  * @param name - The species' name.
  * @returns The name with its article.
  */
 export function aName(name: string): string {
-  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+  return `${/^[aeiou]/i.test(name) && !/^(one|uni|eu)/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
 /**

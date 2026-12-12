@@ -12,6 +12,7 @@
  */
 import { DAY_LENGTH, aName, breedNow, growthOf, killCreature, log, speciesById, type Creature, type World } from './world';
 import type { Place } from './surface';
+import { pluralOf } from './names';
 
 /** the most and least a birth may be mutated, against the valley's own rate */
 export const MUTATION_DIAL: readonly number[] = [0, 0.5, 1, 2, 3];
@@ -128,7 +129,7 @@ export function makeBreed(w: World, c: Creature): boolean {
   const born = w.creatures.length + w.eggs.length;
   breedNow(w, c, mate);
   if (w.creatures.length + w.eggs.length === born) return false; // (no room in the valley)
-  log(w, 'god', mate ? `a pair of ${nameOf(w, c)} were made to breed` : `${aName(nameOf(w, c))} was made to breed alone`, c.species, c.id);
+  log(w, 'god', mate ? `a pair of ${pluralOf(nameOf(w, c))} were made to breed` : `${aName(nameOf(w, c))} was made to breed alone`, c.species, c.id);
   return true;
 }
 

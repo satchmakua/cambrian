@@ -46,7 +46,9 @@ body plan, a line a century old…). Each discovery earns insight, which unlocks
 animal, planets and scenarios, and a weekly challenge gives everyone the same world, with a
 result code to compare. Evolution shows as it happens: a split, a new name, a discovery or the
 end of a line slows time, turns the camera to it and dissolves the ancestor's body into the
-descendant's. A pass of time ends on its moments replayed. On a planet, the **ranges** button (a globe) draws where
+descendant's. A pass of time ends on its moments replayed. Species are named as a field guide names
+them, every word true of the animal: a Meadow Strider, *Ceratelaphus fulvus*; a Slate-scaled Deep-perch; a
+daughter species keeps its parent's genus, and a fish line that walks ashore becomes *Ichthyopus*. On a planet, the **ranges** button (a globe) draws where
 each species lives on the globe and replays how it spread over a century. Creatures go by their
 build (a trot, a bound, a stride, a waddle, a scuttle) with their feet planted on the ground,
 uphill and down. They call through a vocal tract made from the body (a bear's long and low, a

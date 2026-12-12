@@ -176,15 +176,21 @@ describe('a species’ card in words', () => {
 
   it('one whose whole line became another says what, and when', () => {
     const say = cardWords({ ...p, alive: 0, extinctAt: DAY_LENGTH * 39, became: { id: 7, name: 'rodent β' } });
-    expect(say.status).toBe('became rodent β on day 40');
+    expect(say.status).toBe('became the rodent β on day 40');
     expect(say.gone).toBe(true);
   });
 
   it('where it came from is said as its card says it; a founding stock says nothing', () => {
     expect(cardWords({ ...p, parent: null }).from).toBeNull();
-    expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'evolved' } }).from).toBe('Evolved from rodent α.');
-    expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'branched' } }).from).toBe('Branched off rodent α.');
-    expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'bred' } }).from).toBe('Bred, in the breeder, from rodent α.');
+    expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'evolved' } }).from).toBe('Evolved from the rodent α.');
+    expect(cardWords({ ...p, parent: { id: 1, name: 'Ash-backed Stilt-hart', how: 'branched' } }).from).toBe('Branched off the Ash-backed Stilt-hart.');
+    expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'bred' } }).from).toBe('Bred, in the breeder, from the rodent α.');
+  });
+
+  it('says what it is: its binomial and its kind (its kind alone, named before binomials)', () => {
+    expect(cardWords({ ...p, latin: 'Dolichocerus cinereus', kind: 'ungulate' }).named).toBe('Dolichocerus cinereus, an ungulate');
+    expect(cardWords({ ...p, latin: 'Cryolithus venosus', kind: 'crystalline' }).named).toBe('Cryolithus venosus, a crystal creature');
+    expect(cardWords({ ...p, latin: null, kind: 'rodent' }).named).toBe('A rodent');
   });
 
   it('how it lives: its diet, whether it flies, where it lives, and up to three grounds with their shares', () => {

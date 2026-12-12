@@ -2338,6 +2338,15 @@ deep, but hard to read and without a pull onward. In order:
   - It has been driven by script and looked at as stills and saved files; it has not yet been played with by
     hand. Only Chrome was tried: Firefox and Safari take the same path, and what they write was not seen.
 
+- [x] **Names a field guide would print (2026-12-11).** "ungulate α" said nothing after an hour. A species
+  is named as a field guide names one: an English common name ("Meadow Strider", "Slate-scaled
+  Deep-perch") and a Latin binomial (*Ceratelaphus fulvus*), every word true of its founder (colour, coat,
+  pattern, size, parts, ground, habits), drawn by hash so a world names the same way every time. A daughter
+  keeps its parent's head noun and genus; a line that changes its way of life takes a new head and a genus
+  built on its old kind (*Ichthyopus*). Names are unique within a world. The card shows the binomial and the
+  kind; the journal, moments and census say the names. `src/sim/names.ts`; no creature state changed (the
+  valley fingerprint with names blanked is the same).
+
 **Tools to borrow** (open, and checked 2026-11-28; confirm each licence again before shipping):
 - **Voices:** a Pink Trombone port. The TypeScript one, `pink-trombone-mod`, is listed as MIT; another
   port is GPL-3.0, so pick the MIT one.

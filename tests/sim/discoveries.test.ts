@@ -123,7 +123,7 @@ describe('discoveries, each judged by the world alone', () => {
     const { w, s, ms } = valleyOf('rodent');
     expect(judge('gen-10', w)).toBeNull();
     ms[2].generation = 10;
-    expect(judge('gen-10', w)?.text).toMatch(/^a rodent .* of the tenth generation$/);
+    expect(judge('gen-10', w)?.text).toMatch(/^an? [A-Z].* of the tenth generation$/);
     expect(judge('gen-100', w)).toBeNull();
     ms[3].generation = 100;
     expect(judge('gen-100', w)).not.toBeNull();
