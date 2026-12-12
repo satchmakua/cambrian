@@ -241,13 +241,16 @@ describe('species names', () => {
   it('names a valley’s species, every one apart, without touching its random stream', () => {
     const w = createWorld(21);
     starterCast('standard').forEach(([kind, k], i) => release(w, genomeOfMorphotype((w.seed * 97 + i * 13) >>> 0, kind), k, undefined, kind));
+    // (a release says how many, in the plural; read now, as the journal keeps only its last 160 lines)
+    const said = w.events.filter((x) => x.kind === 'release').map((x) => x.text);
+    expect(said.length).toBe(w.species.length);
+    for (const line of said) {
+      expect(line).toMatch(/^\d+ \S.* released$/);
+      expect(line).not.toMatch(/[α-ω]/);
+    }
     for (let d = 0; d < 2; d++) for (let i = 0; i < DAY_LENGTH / STEP; i++) stepWorld(w);
     expect(w.species.every((s) => s.latin && /^[A-Z][a-z]+ [a-z]+$/.test(s.latin))).toBe(true);
     expect(new Set(w.species.map((s) => s.name)).size).toBe(w.species.length);
     expect(new Set(w.species.map((s) => s.latin)).size).toBe(w.species.length);
-    // (a release says how many, in the plural)
-    const said = w.events.find((x) => x.kind === 'release')!.text;
-    expect(said).toMatch(/^\d+ \S/);
-    expect(said).not.toMatch(/[α-ω]/);
   });
 });
