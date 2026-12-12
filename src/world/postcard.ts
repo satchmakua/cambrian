@@ -302,11 +302,16 @@ export function drawPostcard(ctx: CanvasRenderingContext2D, parts: PostcardParts
   const measure = (s: string): number => ctx.measureText(s).width;
   const since = say.since ? wrapLines(measure, say.since, inner, 4) : [];
   const life = wrapLines(measure, say.life, inner, 3);
+  // (its binomial and kind, in italic: measured in the italic it is drawn in)
+  const italic = `italic 500 ${text}px ${BODY}`;
+  ctx.font = italic;
+  const named = wrapLines(measure, say.named, inner, 1);
+  ctx.font = body;
   const from = say.from ? wrapLines(measure, say.from, inner, 2) : [];
   const two = say.captions[0] !== null;
   const figW = two ? (inner - 12) / 2 : Math.min(inner, 400);
   const figH = figW * 0.75;
-  const paras = [since, life, from].filter((p) => p.length > 0);
+  const paras = [named, since, life, from].filter((p) => p.length > 0);
   const h = head + 20 + line + 14 + figH + 34 + 12 + paras.reduce((n, p) => n + p.length * line + 10, 0) + 14;
   glass(ctx, x, y, w, h, 28, true);
   // its head: a band across the top, the name on it beside a bar of the species' colour
@@ -356,7 +361,7 @@ export function drawPostcard(ctx: CanvasRenderingContext2D, parts: PostcardParts
 
   for (const p of paras) {
     for (const l of p) {
-      words(ctx, l, x + padX, at + 26, body, p === from ? MUTED : FG);
+      words(ctx, l, x + padX, at + 26, p === named ? italic : body, p === from || p === named ? MUTED : FG);
       at += line;
     }
     at += 10;
@@ -382,7 +387,7 @@ export function drawPostcard(ctx: CanvasRenderingContext2D, parts: PostcardParts
 export async function postcardFonts(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
   try {
-    await Promise.all([`700 58px ${TITLE}`, `650 34px ${TITLE}`, `500 25px ${BODY}`, `700 25px ${BODY}`, `650 28px ${BODY}`].map((f) => document.fonts.load(f, 'Cambrian αβγ 0123')));
+    await Promise.all([`700 58px ${TITLE}`, `650 34px ${TITLE}`, `500 25px ${BODY}`, `700 25px ${BODY}`, `650 28px ${BODY}`, `italic 500 25px ${BODY}`].map((f) => document.fonts.load(f, 'Cambrian αβγ 0123')));
   } catch {
     /* set in the browser's own face */
   }

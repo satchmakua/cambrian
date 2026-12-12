@@ -51,8 +51,8 @@ function runValley(seed: number, hunted: boolean): (Temper | null)[][] {
     const by = new Map<string, Temper[]>();
     for (const c of w.creatures) {
       if (!c.alive) continue;
-      // (the kind its line was released as: a founding species is named for it, 'rodent α')
-      const kind = rootOf(w, w.species.find((s) => s.id === c.species)!).name.split(' ')[0];
+      // (the kind its line was released as)
+      const kind = rootOf(w, w.species.find((s) => s.id === c.species)!).kind;
       (by.get(kind) ?? by.set(kind, []).get(kind)!).push(temperOf(c.genome));
     }
     const meanOf = (kinds: Set<string>): Temper | null => {

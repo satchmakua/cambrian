@@ -24,6 +24,8 @@ export interface Relation {
 export interface SpeciesProfile {
   id: number;
   name: string;
+  /** its binomial (null: a species named before there were any) */
+  latin: string | null;
   kind: string;
   hue: number;
   alive: number;
@@ -126,6 +128,7 @@ export function speciesProfile(w: World, id: number): SpeciesProfile | null {
   return {
     id: sp.id,
     name: sp.name,
+    latin: sp.latin ?? null,
     kind: sp.kind,
     hue: sp.hue,
     alive: sp.alive,

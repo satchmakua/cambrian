@@ -12,6 +12,7 @@ import { mix32, unitHash } from '../engine/rng';
 import { mutate } from '../engine/mutate';
 import { aName, ALGAE_ENERGY, bodyOf, canStand, CORPSE_LIFE, FRUIT_ENERGY, GRASS_ENERGY, DECIDE_EVERY, growthOf, GUILD_SHARE, guildOf, HATCH_TIME, liveCount, log, MUTATION_CHANCE, RARE, RARE_HUNTER, softPop, SPECIES_SHARE, speciesById, WORLD_MUTATION, type Creature, type DeathCause, type Egg, type Species, type World } from './model';
 import { fitOf, holdDiet, speciesFor, successorOf, variant } from './species';
+import { counted, pluralOf } from './names';
 import { broodOf, HEAD_START, inherited, TEMPER, temperOf, withTemper } from './temper';
 
 /**
@@ -121,11 +122,12 @@ export function release(w: World, genome: Genome, count: number, near?: Place, l
       // a founding stock that died out here comes back under its own name (a twin founded beside it
       // was later joined by the original, wandering back in)
       w.species.find((s) => s.parent === null && same(s));
+  // (where they come down is drawn first: a new species is named for the ground it lives on)
+  const base = near ?? spawnPoint(w, traits);
   if (!sp) {
-    sp = speciesFor(w, genome, bredFrom ? bredFrom.id : null, label);
+    sp = speciesFor(w, genome, bredFrom ? bredFrom.id : null, label, base);
     if (bredFrom) sp.bred = true;
   }
-  const base = near ?? spawnPoint(w, traits);
   const out: Creature[] = [];
   for (let i = 0; i < count && liveCount(w) < w.cap; i++) {
     const p = spawnPoint(w, traits, base, 18);
@@ -134,7 +136,7 @@ export function release(w: World, genome: Genome, count: number, near?: Place, l
     out.push(spawn(w, g, sp, p, true, null));
   }
   if (out.length > 0) sp.extinctAt = null;
-  log(w, 'release', `${out.length} ${sp.name} released${bredFrom ? `, bred from ${bredFrom.name}` : ''}`, sp.id);
+  log(w, 'release', `${counted(out.length, sp.name)} released${bredFrom ? `, bred from the ${bredFrom.name}` : ''}`, sp.id);
   return out;
 }
 
@@ -182,7 +184,7 @@ export function cloneCreature(w: World, c: Creature, n: number): Creature[] {
     k.generation = c.generation;
     out.push(k);
   }
-  if (out.length > 0) log(w, 'release', `${out.length} ${sp.name} cloned`, sp.id);
+  if (out.length > 0) log(w, 'release', `${counted(out.length, sp.name)} cloned`, sp.id);
   return out;
 }
 
@@ -207,7 +209,7 @@ export function boostSpecies(w: World, sp: Species, n: number): Creature[] {
     k.generation = member.generation;
     out.push(k);
   }
-  if (out.length > 0) log(w, 'release', `${out.length} more ${sp.name} joined`, sp.id);
+  if (out.length > 0) log(w, 'release', `${out.length} more ${out.length === 1 ? sp.name : pluralOf(sp.name)} joined`, sp.id);
   return out;
 }
 
@@ -270,7 +272,7 @@ export function die(w: World, c: Creature, cause: DeathCause, carcass = true): v
   if (sp) {
     if (sp.alive <= 0 && sp.extinctAt === null) {
       sp.extinctAt = w.time;
-      log(w, 'extinction', `${sp.name} went extinct`, sp.id);
+      log(w, 'extinction', `the ${sp.name} went extinct`, sp.id);
     }
   }
 }

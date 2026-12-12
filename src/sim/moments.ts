@@ -175,8 +175,8 @@ export function momentsSince(mark: Mark, w: World): Moment[] {
     if (!p) continue;
     // (one key for either: a stock that took a new name, died out, wandered back in and changed again names
     // its later form as what it became, and the first reads as a branch then)
-    if (p.evolvedInto === sp.id) add('renamed', sp.firstSeen, sp, 'A line changed', `${p.name} has become ${sp.name}`, `new:${sp.id}`);
-    else add('split', sp.firstSeen, sp, 'A new species', `${sp.name} branched off ${p.name}`, `new:${sp.id}`);
+    if (p.evolvedInto === sp.id) add('renamed', sp.firstSeen, sp, 'A line changed', `the ${p.name} has become the ${sp.name}`, `new:${sp.id}`);
+    else add('split', sp.firstSeen, sp, 'A new species', `the ${sp.name} branched off the ${p.name}`, `new:${sp.id}`);
   }
   for (const f of w.found?.list ?? []) {
     if (f.t <= mark.time) continue;

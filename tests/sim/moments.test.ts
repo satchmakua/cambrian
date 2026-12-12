@@ -53,7 +53,7 @@ describe('moments, read off the world’s own record', () => {
     expect(ms.map((m) => m.kind)).toEqual(['split']);
     const m = ms[0];
     expect(m.species).toBe(branch.id);
-    expect(m.text).toBe(`${branch.name} branched off ${sp.name}`);
+    expect(m.text).toBe(`the ${branch.name} branched off the ${sp.name}`);
     expect(m.t).toBe(branch.firstSeen);
     // (its ancestor's frames first, its own founding body last)
     expect(m.frames.length).toBeGreaterThanOrEqual(2);
@@ -77,7 +77,7 @@ describe('moments, read off the world’s own record', () => {
     const next = speciesOf(w, sp.evolvedInto!);
     const ms = momentsSince(mark, w);
     expect(ms.map((m) => [m.kind, m.species])).toEqual([['renamed', next.id]]);
-    expect(ms[0].text).toBe(`${sp.name} has become ${next.name}`);
+    expect(ms[0].text).toBe(`the ${sp.name} has become the ${next.name}`);
     // (the old name has not died out: its line became the new one)
     expect(ms.some((m) => m.kind === 'lost')).toBe(false);
   });

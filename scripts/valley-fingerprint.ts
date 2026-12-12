@@ -7,6 +7,10 @@
  *
  * Run it before the change and after it: the lines must be the same. `--temper off` runs it with births giving
  * no temperaments (sim/temper.ts), which must match a fingerprint taken before there were any.
+ *
+ * `--blind` hashes the save with its words blanked (every `name` and `text`: species' names and the
+ * journal's lines; a species' `latin` name left out), so a change to what things are called alone can be
+ * checked to alter nothing else.
  */
 import { createHash } from 'node:crypto';
 import { createWorld, release, stepWorld, STEP, DAY_LENGTH } from '../src/sim/world';
@@ -23,6 +27,18 @@ const seeds = arg('seeds', '1,2,3').split(',').map(Number);
 const days = Number(arg('days', '24'));
 const every = Number(arg('every', String(Math.max(1, Math.round(days / 4)))));
 TEMPER.on = arg('temper', 'on') !== 'off';
+const blind = process.argv.includes('--blind');
+
+/**
+ * A save with its words blanked: every `name` and `text` anywhere in it made empty, and every `latin` left
+ * out (a save from before species had one has none).
+ *
+ * @param save - The save, as saveWorld writes it.
+ * @returns The save, its words blanked.
+ */
+function blinded(save: string): string {
+  return JSON.stringify(JSON.parse(save), (k: string, v: unknown) => (k === 'latin' ? undefined : k === 'name' || k === 'text' ? '' : v));
+}
 
 for (const seed of seeds) {
   // (populated as a new game's standard valley is, and as the valley report does)
@@ -32,7 +48,8 @@ for (const seed of seeds) {
   for (let d = 1; d <= days; d++) {
     for (let i = 0; i < DAY_LENGTH / STEP; i++) stepWorld(w);
     if (d % every === 0 || d === days) {
-      const hash = createHash('sha256').update(saveWorld(w)).digest('hex').slice(0, 16);
+      const save = saveWorld(w);
+      const hash = createHash('sha256').update(blind ? blinded(save) : save).digest('hex').slice(0, 16);
       marks.push(`day ${d}: ${hash} (${w.creatures.filter((c) => c.alive).length} alive)`);
     }
   }

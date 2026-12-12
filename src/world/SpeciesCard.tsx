@@ -11,7 +11,7 @@ import { ENDS, tells, temperMoves, wakingDay } from '../sim/temper';
 import { usePortrait } from '../viewer/portrait';
 import { getWorld } from './worldStore';
 import { usePanel } from './usePanel';
-import { lifeWords } from './speciesWords';
+import { kindWords, lifeWords } from './speciesWords';
 import { Icon } from '../ui/menu/icons';
 
 function hueCss(h: number, l = 58): string {
@@ -244,10 +244,15 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
         )}
         <button onClick={onClose} className="round close" title="close" aria-label="Close"><Icon name="close" /></button>
       </div>
+      <p className="named">
+        {p.latin && <i>{p.latin}</i>}
+        {p.latin ? ', ' : ''}
+        {p.latin ? kindWords(p.kind) : kindWords(p.kind).replace(/^./, (c) => c.toUpperCase())}
+      </p>
       <p className="doing">
         {p.became ? (
           <b>
-            became{' '}
+            became the{' '}
             <button className="link" onClick={() => onPick(p.became!.id)}>
               {p.became.name}
             </button>{' '}
@@ -280,7 +285,7 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
       {changed && <p>Since its founder: {p.differs.join(', ')}.</p>}
       {p.parent && (
         <p className="from">
-          {p.parent.how === 'evolved' ? 'Evolved from' : p.parent.how === 'bred' ? 'Bred, in the breeder, from' : 'Branched off'}{' '}
+          {p.parent.how === 'evolved' ? 'Evolved from the' : p.parent.how === 'bred' ? 'Bred, in the breeder, from the' : 'Branched off the'}{' '}
           <button className="link" onClick={() => onPick(p.parent!.id)}>
             {p.parent.name}
           </button>

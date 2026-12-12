@@ -3952,6 +3952,17 @@ section > .opt-row:last-child {
   line-height: 1.4;
 }
 
+/* its binomial and kind, under its name: a field guide's line */
+.species-card .named {
+  margin: -2px 0 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.species-card .named i {
+  color: var(--fg);
+}
+
 .species-card .doing {
   margin: 0 0 8px;
   color: var(--muted);

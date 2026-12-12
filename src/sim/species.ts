@@ -7,6 +7,7 @@ import { TEMPER_KEYS, type AppendageGene, type Genome, type SegmentGene } from '
 import { grow, type Phenotype } from '../engine/grow';
 import { coherence, describe as describeMorph, distance as morphDistance } from '../engine/morphospace';
 import { mix32, unitHash } from '../engine/rng';
+import { counted, factsOf, nameSpecies } from './names';
 import { mouthVariant } from '../viewer/partStyles';
 import { mutate } from '../engine/mutate';
 import { viabilityOf } from './viability';
@@ -17,24 +18,37 @@ import type { Place } from './surface';
 import { strayed, TEMPER, TEMPER_VARIETY, temperOf } from './temper';
 
 /**
- * The species a newly released or newborn genome founds: named for its kind (its label, its parent's kind, or
- * the morphotype it reads as), and added to the world.
+ * The species a newly released or newborn genome founds, added to the world. Its kind is its label, its
+ * parent's kind, or the morphotype it reads as; its names are a field guide's, true of the founder and of
+ * where it lives (names.ts), and a daughter's carry its parent's.
  *
  * @param w - The world.
  * @param genome - The founder.
  * @param parent - The parent species' id, or null.
  * @param label - The kind to name it by.
+ * @param at - Where it lives (where it is released, or the middle of its founding group).
  * @returns The species.
  */
-export function speciesFor(w: World, genome: Genome, parent: number | null, label?: string): Species {
-  const { phenotype } = bodyOf(genome);
+export function speciesFor(w: World, genome: Genome, parent: number | null, label?: string, at?: Place): Species {
+  const { phenotype, traits } = bodyOf(genome);
+  const from = parent !== null ? speciesById(w, parent) : undefined;
   // a known label (the morphotype it was released as, or its parent species' kind) beats the
   // morphospace classifier's guess, which can mislabel close basins (an ungulate read as a canid)
-  const kind = label ?? (parent !== null ? speciesById(w, parent)?.kind : undefined) ?? coherence(phenotype).nearest;
-  const sameKind = w.species.filter((s) => s.kind === kind).length;
+  const kind = label ?? from?.kind ?? coherence(phenotype).nearest;
+  const id = w.nextId++;
+  const ground = at ? w.surface.biome(at) : null;
+  // (its parent's founder, measured where the daughter lives: whatever is new about it is its body's)
+  const was = from ? bodyOf(from.founder) : null;
+  const names = nameSpecies({
+    facts: factsOf(genome, phenotype, traits, kind, ground),
+    parent: from && was ? { name: from.name, latin: from.latin, facts: factsOf(from.founder, was.phenotype, was.traits, from.kind, ground) } : null,
+    taken: takenNames(w),
+    seed: mix32(w.seed, id, 0x4a3e),
+  });
   const sp: Species = {
-    id: w.nextId++,
-    name: `${kind} ${GREEK[sameKind % GREEK.length]}${sameKind >= GREEK.length ? Math.floor(sameKind / GREEK.length) + 1 : ''}`,
+    id,
+    name: names.name,
+    latin: names.latin,
     kind,
     founder: genome,
     descriptor: describeMorph(phenotype),
@@ -58,6 +72,24 @@ export function speciesFor(w: World, genome: Genome, parent: number | null, labe
   };
   w.species.push(sp);
   return sp;
+}
+
+/**
+ * Every common name, binomial and genus a world has given (its dead's too: a name is never given twice).
+ *
+ * @param w - The world.
+ * @returns The names.
+ */
+function takenNames(w: World): { names: Set<string>; latins: Set<string>; genera: Set<string> } {
+  const names = new Set<string>(), latins = new Set<string>(), genera = new Set<string>();
+  for (const s of w.species) {
+    names.add(s.name);
+    if (s.latin) {
+      latins.add(s.latin);
+      genera.add(s.latin.split(' ')[0]);
+    }
+  }
+  return { names, latins, genera };
 }
 
 /**
@@ -147,7 +179,6 @@ export function holdDiet(child: Genome, from: Genome, roll: number): void {
   const was = mouthsOf(from), now = mouthsOf(child);
   for (let i = 0; i < now.length && i < was.length; i++) if (mouthVariant(now[i].style) !== mouthVariant(was[i].style)) now[i].style = was[i].style;
 }
-const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ'];
 
 /** seconds between a species' trend samples (a quarter day) */
 export const TREND_EVERY = DAY_LENGTH / 4;
@@ -422,9 +453,10 @@ function splitIfTwo(w: World, sp: Species, members: Creature[]): 'split' | 'watc
   // the group further from the founder is the one that has changed
   const newIsA = morphDistance(ca, sp.descriptor) > morphDistance(cb, sp.descriptor);
   const group = members.filter((_, i) => inA[i] === newIsA);
-  const child = speciesFor(w, medoidOf(group).genome, sp.id);
+  const founder = medoidOf(group);
+  const child = speciesFor(w, founder.genome, sp.id, undefined, founder);
   regroup(w, group, sp, child);
-  log(w, 'speciation', `${child.name} branched off ${sp.name} (${group.length} of them)`, child.id);
+  log(w, 'speciation', `the ${child.name} branched off the ${sp.name} (${group.length} of them)`, child.id);
   w.tally.speciations++;
   return 'split';
 }
@@ -441,11 +473,12 @@ function splitIfTwo(w: World, sp: Species, members: Creature[]): 'split' | 'watc
 function driftOn(w: World, sp: Species, members: Creature[]): void {
   if (members.length < SPLIT_MIN) return;
   if (morphDistance(meanOf(members.map((c) => descriptorOf(c.genome))), sp.descriptor) <= SPECIATION_DIST) return;
-  const next = speciesFor(w, medoidOf(members).genome, sp.id);
+  const founder = medoidOf(members);
+  const next = speciesFor(w, founder.genome, sp.id, undefined, founder);
   regroup(w, members, sp, next);
   sp.extinctAt = w.time;
   sp.evolvedInto = next.id;
-  log(w, 'speciation', `${sp.name} has become ${next.name}`, next.id);
+  log(w, 'speciation', `the ${sp.name} has become the ${next.name}`, next.id);
   w.tally.speciations++;
 }
 
@@ -559,6 +592,6 @@ export function immigrate(w: World): void {
     // no room for any of them: it stays extinct, and may try again at a later dawn
     if (came === 0) continue;
     sp.extinctAt = null;
-    log(w, 'release', `${came} ${sp.name} wandered in`, sp.id);
+    log(w, 'release', `${counted(came, sp.name)} wandered in`, sp.id);
   }
 }

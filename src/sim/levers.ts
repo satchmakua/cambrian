@@ -18,6 +18,7 @@
 import { unitHash } from '../engine/rng';
 import { DAY_LENGTH, STEP, YEAR_DAYS, aName, log, speciesById, type LeverEvent, type LeverEventKind, type World } from './model';
 import { killCreature } from './population';
+import { pluralOf } from './names';
 import type { PlanetSurface } from './planetSurface';
 
 /**
@@ -194,7 +195,7 @@ export function startEvent(w: World, kind: LeverEventKind, species?: number): bo
     const sp = species !== undefined ? speciesById(w, species) : undefined;
     if (!sp || sp.alive === 0) return false;
     w.levers.events.push(e);
-    log(w, 'climate', `a plague breaks out among the ${sp.name}`, sp.id);
+    log(w, 'climate', `a plague breaks out among the ${pluralOf(sp.name)}`, sp.id);
     return true;
   }
   w.levers.events.push(e);
