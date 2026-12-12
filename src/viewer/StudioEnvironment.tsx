@@ -12,8 +12,10 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { SetLook } from './stageLook';
 
 const CACHE = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+const SET_CACHE = new WeakMap<THREE.WebGLRenderer, Map<SetLook, THREE.Texture>>();
 
 function panel(
   scene: THREE.Scene,
@@ -56,6 +58,49 @@ export function studioEnvTexture(gl: THREE.WebGLRenderer): THREE.Texture {
     }
   });
   CACHE.set(gl, tex);
+  return tex;
+}
+
+/**
+ * The prefiltered environment of one of the breeder's sets (stageLook.ts), for this renderer (built on
+ * first use, then cached): what a wet eye or a glossy shell reflects there. The same panels as the
+ * studio's, in the set's frame (camera on +Z) and in its colours: its sky overhead, the key light in
+ * front, the rim light behind, the glow low on the horizon behind, the ground's bounce below, and a thin
+ * strip beside the key for the catch-light in an eye. The set turns this with itself
+ * (`scene.environmentRotation`).
+ *
+ * @param gl - The renderer.
+ * @param look - The set's look.
+ * @returns The texture.
+ */
+export function setEnvTexture(gl: THREE.WebGLRenderer, look: SetLook): THREE.Texture {
+  let byLook = SET_CACHE.get(gl);
+  if (!byLook) SET_CACHE.set(gl, (byLook = new Map()));
+  const hit = byLook.get(look);
+  if (hit) return hit;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(look.sky.horizon).multiplyScalar(0.7);
+  const at = (d: readonly [number, number, number], r: number): [number, number, number] => {
+    const l = Math.hypot(d[0], d[1], d[2]) || 1;
+    return [(d[0] / l) * r, (d[1] / l) * r, (d[2] / l) * r];
+  };
+  panel(scene, look.hemi.sky, 0.9, [10, 6], [0, 6, 0]); // the sky overhead
+  panel(scene, look.key.color, 1.8, [4, 3], at(look.key.dir, 6)); // the key, in front
+  panel(scene, look.rim.color, 1.6, [5, 2.5], at(look.rim.dir, 6)); // the rim, behind
+  panel(scene, look.sky.glow, 1.3, [9, 1.4], [look.sky.glowAt[0] * 6, 0.5, look.sky.glowAt[1] * 6]); // the glow on the horizon
+  panel(scene, look.hemi.ground, 0.8, [12, 12], [0, -4, 0]); // the ground's bounce
+  const [kx, ky, kz] = at(look.key.dir, 5);
+  panel(scene, 0xffffff, 2.2, [0.4, 3], [kx + 1.2, ky, kz]); // strip — eye catch-light
+  const pmrem = new THREE.PMREMGenerator(gl);
+  const tex = pmrem.fromScene(scene, 0.03).texture;
+  pmrem.dispose();
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+  });
+  byLook.set(look, tex);
   return tex;
 }
 

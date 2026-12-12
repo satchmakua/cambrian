@@ -18,6 +18,7 @@
  * options matches, deriving the budgets), and tested headlessly.
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
+import type { PostLevel } from '../viewer/stageLook';
 
 export const SETTINGS_KEY = 'cambrian.settings.v1';
 
@@ -264,6 +265,12 @@ export interface RenderQuality {
    * at half — a plainer sky, for a slow machine)
    */
   airFine: boolean;
+  /**
+   * the breeder stage's post-processing (viewer/StagePost): none at low creature detail (the set and its
+   * lights alone, close to free on a built-in chip), bloom and a grade at medium, and crease shading too
+   * at high
+   */
+  stagePost: PostLevel;
 }
 
 const FULL = { grass: 17000, flowers: 900, precipitation: 9000, stars: 2500 };
@@ -292,6 +299,7 @@ export function qualityOf(g: GraphicsOptions): RenderQuality {
     fineRelief: detail !== 'low',
     furShells: detail === 'low' ? 0 : 12,
     airFine: g.weather > 0.5,
+    stagePost: detail === 'low' ? 'off' : detail === 'medium' ? 'glow' : 'full',
   };
 }
 
