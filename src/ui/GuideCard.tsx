@@ -12,8 +12,12 @@ import { useStore } from './store';
 import { getWorld, useWorldUi } from '../world/worldStore';
 import { DAY_LENGTH, speciesById, type World } from '../sim/world';
 
-/** The guide's card, while a guided game is being played (hidden: under the menu or a loading screen). */
-export function Guide({ hidden }: { hidden: boolean }): ReactElement | null {
+/**
+ * The guide's card, while a guided game is being played (hidden: under the menu or a loading screen).
+ * `onCard` is handed the card's element while it is up, and null once it is gone (the breeder's stage
+ * frames its creature clear of it).
+ */
+export function Guide({ hidden, onCard }: { hidden: boolean; onCard?: (card: HTMLDivElement | null) => void }): ReactElement | null {
   const run = useGuide((s) => s.run);
   const view = useStore((s) => s.view);
   const generation = useStore((s) => s.nodes[s.currentId].generation);
@@ -71,7 +75,7 @@ export function Guide({ hidden }: { hidden: boolean }): ReactElement | null {
   };
   const card = cardOf(run, view, generation - run.gen0, watch, chron ? { seconds: chron.seconds, moments: chron.moments.length } : null, !!ff);
   return (
-    <div className={`guide at-${view}`} role="dialog" aria-label="The guide">
+    <div ref={onCard} className={`guide at-${view}`} role="dialog" aria-label="The guide">
       <div className="guide-head">
         <b>{card.title}</b>
         <span className="guide-dots" aria-label={`step ${stepIndex(run)} of 6`}>
