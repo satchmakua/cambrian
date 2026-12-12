@@ -1,4 +1,4 @@
-# Pages — build the game and publish it at https://satchmakua.github.io/Cambrian/ on every push to main.
+# Pages — build the game and publish it at https://satchmakua.github.io/cambrian/ on every push to main.
 # The build asks for its files relative to the page (vite.config.ts, `base`), so it needs no word of where
 # it will be served from. CI has already checked what reaches main; this only builds it and puts it up.
 name: Pages

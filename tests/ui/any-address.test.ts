@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import config from '../../vite.config';
 
 /**
- * The game is served from under a path (GitHub Pages puts it at /Cambrian/), and one build should run
+ * The game is served from under a path (GitHub Pages puts it at /cambrian/), and one build should run
  * wherever else its folder is put. So the build asks for its own files relative to the page, and nothing in
  * the source asks for a file at the site's root: under a path, the root is somebody else's site, and the
  * page would come up blank with nothing in the tests to say so.
