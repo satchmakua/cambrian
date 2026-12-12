@@ -176,6 +176,10 @@ export function Game(): ReactElement {
   useEffect(() => {
     if (behind.current) behind.current.inert = gated;
   }, [gated]);
+  // (the cards over the breeder's stage, its own and the guide's: the creature is framed in what they leave open)
+  const [hudCard, setHudCard] = useState<HTMLElement | null>(null);
+  const [guideCard, setGuideCard] = useState<HTMLElement | null>(null);
+  const stageCovers = useMemo(() => [hudCard, guideCard], [hudCard, guideCard]);
   const gate = GATED ? (
     <LoadingGate
       key={gateKey}
@@ -213,7 +217,7 @@ export function Game(): ReactElement {
         {s}
       </div>
       {/* (the guided first game's card, over whichever screen is up: not over the menu or a loading screen) */}
-      <Guide hidden={paused || gated} />
+      <Guide hidden={paused || gated} onCard={view === 'breed' ? setGuideCard : undefined} />
       {pause}
       {gate}
     </>
@@ -249,8 +253,9 @@ export function Game(): ReactElement {
     <div className="app">
       <div className="top">
         <main className="stage-wrap">
-          <CreatureViewer phenotype={phenotype} skinMode={skinMode} motion={motion} onShown={onHeroShown} onStatus={onHeroStatus} />
-          <header className="hud glass">
+          <CreatureViewer phenotype={phenotype} skinMode={skinMode} motion={motion} onShown={onHeroShown} onStatus={onHeroStatus} covers={stageCovers} />
+          {/* (wide and short, across the top of the stage: the creature stands in the open below it) */}
+          <header ref={setHudCard} className="hud glass">
             <div className="title-row">
               <h1>Cambrian</h1>
               <nav className="view-tabs">
@@ -264,83 +269,88 @@ export function Game(): ReactElement {
                 </button>
               </nav>
             </div>
-            <p className="tag">
-              {vibe.score > 0.55 ? '≈ ' : '~ valley near '}
-              {vibe.nearest} · {Math.round(vibe.score * 100)}%
-            </p>
-            <dl className="stats">
-              <div>
-                <dt>generation</dt>
-                <dd>{generation}</dd>
-              </div>
-              <div>
-                <dt>seed</dt>
-                <dd>{hex(genome.seed)}</dd>
-              </div>
-              <div>
-                <dt>nodes</dt>
-                <dd>{phenotype.nodes.length}</dd>
-              </div>
-            </dl>
-            <div className="roll-row">
-              <button onClick={newCreature}>New random creature</button>
-              <select
-                className="morpho-filter"
-                value={morphoFilter ?? ''}
-                onChange={(e) => setMorphoFilter(e.target.value || null)}
-                title="Bias new rolls to one morphotype"
-              >
-                <option value="">any kind</option>
-                {MORPHOTYPE_IDS.map((id) => (
-                  <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)}>
-                    {lockedName(profile, 'kind', id)}
-                  </option>
-                ))}
-              </select>
+            <div className="tag-row">
+              <p className="tag">
+                {vibe.score > 0.55 ? '≈ ' : '~ valley near '}
+                {vibe.nearest} · {Math.round(vibe.score * 100)}%
+              </p>
+              <dl className="stats">
+                <div>
+                  <dt>generation</dt>
+                  <dd>{generation}</dd>
+                </div>
+                <div>
+                  <dt>seed</dt>
+                  <dd>{hex(genome.seed)}</dd>
+                </div>
+                <div>
+                  <dt>nodes</dt>
+                  <dd>{phenotype.nodes.length}</dd>
+                </div>
+              </dl>
             </div>
-            <div className="modes">
-              <span>Symmetry</span>
-              <div className="seg" role="radiogroup" aria-label="Symmetry">
-                {(['auto', 'bilateral', 'radial'] as const).map((m) => (
-                  <button
-                    key={m}
-                    role="radio"
-                    aria-checked={symmetryMode === m}
-                    className={symmetryMode === m ? 'active' : ''}
-                    onClick={() => setSymmetryMode(m)}
-                  >
-                    {m}
-                  </button>
-                ))}
+            {/* (two to a line: a new creature and its symmetry, then how it is drawn and how it moves) */}
+            <div className="hud-controls">
+              <div className="roll-row">
+                <button onClick={newCreature}>New random creature</button>
+                <select
+                  className="morpho-filter"
+                  value={morphoFilter ?? ''}
+                  onChange={(e) => setMorphoFilter(e.target.value || null)}
+                  title="Bias new rolls to one morphotype"
+                >
+                  <option value="">any kind</option>
+                  {MORPHOTYPE_IDS.map((id) => (
+                    <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)}>
+                      {lockedName(profile, 'kind', id)}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
-            <div className="modes">
-              <span>Skin</span>
-              <div className="seg" role="radiogroup" aria-label="Skin">
-                {(['capsules', 'smooth', 'hybrid'] as const).map((m) => (
-                  <button key={m} role="radio" aria-checked={skinMode === m} className={skinMode === m ? 'active' : ''} onClick={() => setSkinMode(m)}>
-                    {m}
-                  </button>
-                ))}
+              <div className="modes far">
+                <span>Symmetry</span>
+                <div className="seg" role="radiogroup" aria-label="Symmetry">
+                  {(['auto', 'bilateral', 'radial'] as const).map((m) => (
+                    <button
+                      key={m}
+                      role="radio"
+                      aria-checked={symmetryMode === m}
+                      className={symmetryMode === m ? 'active' : ''}
+                      onClick={() => setSymmetryMode(m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-            {/* (its own gait, in place: the rig the valley moves it with, which the capsule kit has not) */}
-            <div className="modes">
-              <span>Motion</span>
-              <div className="seg" role="radiogroup" aria-label="Motion">
-                {(['stand', 'walk', 'run'] as const).map((m, i) => (
-                  <button
-                    key={m}
-                    role="radio"
-                    aria-checked={(skinMode === 'capsules' ? 'stand' : motion) === m}
-                    className={(skinMode === 'capsules' ? 'stand' : motion) === m ? 'active' : ''}
-                    onClick={() => setMotion(m)}
-                    disabled={skinMode === 'capsules' && m !== 'stand'}
-                    title={skinMode === 'capsules' ? 'the capsule kit has no skeleton to move: choose the smooth or hybrid skin' : MOTION_TITLE[i]}
-                  >
-                    {swimmer ? SWIM_WORDS[i] : m}
-                  </button>
-                ))}
+              <div className="modes">
+                <span>Skin</span>
+                <div className="seg" role="radiogroup" aria-label="Skin">
+                  {(['capsules', 'smooth', 'hybrid'] as const).map((m) => (
+                    <button key={m} role="radio" aria-checked={skinMode === m} className={skinMode === m ? 'active' : ''} onClick={() => setSkinMode(m)}>
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* (its own gait, in place: the rig the valley moves it with, which the capsule kit has not) */}
+              <div className="modes far">
+                <span>Motion</span>
+                <div className="seg" role="radiogroup" aria-label="Motion">
+                  {(['stand', 'walk', 'run'] as const).map((m, i) => (
+                    <button
+                      key={m}
+                      role="radio"
+                      aria-checked={(skinMode === 'capsules' ? 'stand' : motion) === m}
+                      className={(skinMode === 'capsules' ? 'stand' : motion) === m ? 'active' : ''}
+                      onClick={() => setMotion(m)}
+                      disabled={skinMode === 'capsules' && m !== 'stand'}
+                      title={skinMode === 'capsules' ? 'the capsule kit has no skeleton to move: choose the smooth or hybrid skin' : MOTION_TITLE[i]}
+                    >
+                      {swimmer ? SWIM_WORDS[i] : m}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             {/* (the game lowered the graphics itself — perhaps a moment ago, on this very stage) */}

@@ -15,13 +15,15 @@
  * the browser is known to draw without a graphics card, or in safe mode, it is a picture from the
  * start and nothing is measured.
  */
-import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PerspectiveCamera } from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import { StudioEnvironment } from './StudioEnvironment';
 import { DrawnWhole, KeepPrograms, WarmShaders } from './programs';
 import { FramePace, type PaceVerdict } from './FramePace';
 import { PACE, type Pace, type StageStatus } from './pace';
+import { clearingOf, lensFor, type StageRect } from './clearing';
 
 // Dev/headless: a URL `view` param picks a canonical camera angle for reproducible face shots.
 // The creature faces +Z, so 'front' looks back along +Z at the head; 'side' from +X. `head=1`
@@ -75,6 +77,42 @@ function Framer({ size, focus }: { size: number; focus: Focus | null }) {
   }, [size, camera, controls, focus]);
   return null;
 }
+
+/**
+ * Frames the creature in the part of the stage its cards leave open (clearing.ts): the camera's
+ * picture is shifted there, and drawn smaller where that part is smaller than the stage. Measured
+ * again whenever the stage or a card changes size, or a card comes or goes. The orbit still turns
+ * about the creature's middle.
+ */
+function Lens({ covers }: { covers: readonly (HTMLElement | null)[] }): null {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const canvas = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
+  const { width, height } = useThree((s) => s.size);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const stage = canvas.getBoundingClientRect();
+      const rects: StageRect[] = [];
+      for (const el of covers) {
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) rects.push({ x: r.left - stage.left, y: r.top - stage.top, w: r.width, h: r.height });
+      }
+      const lens = lensFor(width, height, clearingOf(width, height, rects));
+      if (lens) camera.setViewOffset(lens.fullWidth, lens.fullHeight, lens.x, lens.y, lens.width, lens.height);
+      else camera.clearViewOffset();
+      invalidate();
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    for (const el of covers) if (el) watch.observe(el);
+    return () => {
+      watch.disconnect();
+      camera.clearViewOffset();
+    };
+  }, [camera, canvas, invalidate, width, height, covers]);
+  return null;
+}
 import type { Phenotype } from '../engine/grow';
 import type { SkinMode, StageMotion } from '../ui/store';
 import { CreatureMesh } from './CreatureMesh';
@@ -94,6 +132,7 @@ export function CreatureViewer({
   onSlow,
   onShown,
   onStatus,
+  covers,
 }: {
   phenotype: Phenotype;
   skinMode?: SkinMode;
@@ -112,6 +151,8 @@ export function CreatureViewer({
   onShown?: () => void;
   /** told each change in what the stage is doing (the loading screen waits for 'ready') */
   onStatus?: (status: StageStatus) => void;
+  /** cards laid over the stage (null: not up): the creature is framed in the part they leave open (a stable array) */
+  covers?: readonly (HTMLElement | null)[];
 }): ReactElement {
   if (DEV_FAIL) throw new Error('the stage failed to draw (dev: ?failstage=1)');
   const quality = useQuality();
@@ -302,6 +343,7 @@ export function CreatureViewer({
           maxDistance={size * 7}
         />
         <Framer size={size} focus={faceFocus} />
+        {covers && covers.length > 0 && <Lens covers={covers} />}
       </Canvas>
       {says === 'wait' && <p className="stage-says">Preparing…</p>}
       {says === 'still' && <p className="stage-says">Drawing is slow on this machine, so the creature holds still. Drag to turn it.</p>}
