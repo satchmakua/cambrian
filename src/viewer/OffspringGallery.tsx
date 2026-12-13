@@ -7,6 +7,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OffspringThumb } from './OffspringThumb';
 import { KeepPrograms } from './programs';
 import type { Genome } from '../engine/genome';
+import { TIERS, tierOfBody } from '../sim/rarity';
 import { dprOf, useQuality } from '../ui/settings';
 import { Icon } from '../ui/menu/icons';
 
@@ -61,18 +62,22 @@ export function OffspringGallery({ offspring, generation, onPick, onReroll, onPr
       <p className="gallery-hint">Pick the offspring you like — it becomes the next parent.</p>
       <div className="grid">
         {/* Stable key by slot — the 9 buttons and their scenes persist and just swap contents */}
-        {offspring.map((g, i) => (
-          <button
-            key={i}
-            ref={(el) => {
-              slots.current[i] = el;
-            }}
-            className="thumb"
-            data-seed={g.seed}
-            onClick={() => onPick(g)}
-            title="promote this creature"
-          />
-        ))}
+        {offspring.map((g, i) => {
+          // (framed in its grade from Scarce up: rarity.ts)
+          const t = tierOfBody(g);
+          return (
+            <button
+              key={i}
+              ref={(el) => {
+                slots.current[i] = el;
+              }}
+              className={t > 0 ? `thumb graded tier-${TIERS[t].id}` : 'thumb'}
+              data-seed={g.seed}
+              onClick={() => onPick(g)}
+              title={t > 0 ? `promote this creature (${TIERS[t].name}: ${TIERS[t].says})` : 'promote this creature'}
+            />
+          );
+        })}
       </div>
       {/* one canvas for all nine, laid over the gallery (clicks pass through to the buttons) */}
       {/* (inline: the canvas wrapper's own inline pointer-events would beat the stylesheet) */}

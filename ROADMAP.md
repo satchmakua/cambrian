@@ -2363,3 +2363,35 @@ deep, but hard to read and without a pull onward. In order:
 - **Atmosphere:** takram's `three-atmosphere` (MIT, Bruneton's precomputed scattering) was the candidate.
   Its current releases need three r170, React 19 and R3F 9. The air is summed in its own small module
   instead (2026-12-02), so it was not needed.
+
+## Phase 8 — Finish
+
+- [ ] **F1 — The breeder's stage.** A set from the creature's habitat instead of the void; main and rim
+  light, bloom, crease shading, a grade and a vignette; the creature fills the frame and the panels move into
+  one rail. Holds on a built-in GPU.
+- [ ] **F2 — A floor for bodies.** Each body plan keeps its proportions (a bird keeps a neck; a torso keeps
+  its length to its depth), so mutation cannot make an egg on legs. Changes growth: the valley fingerprint is
+  rebaselined once, and the 4,000-genome fuzz stays green.
+- [x] **F3 — Names, rarity and a bestiary.** A Latin name grown from the body, a rarity grade from how
+  unusual the form is (a card frame in its colour), and a bestiary of every species that has lived in the
+  player's worlds.
+  - The names landed first, as "Names a field guide would print" in Phase 7.
+  - **Grades** (`src/sim/rarity.ts`): Common, Scarce, Rare, Aberrant and *Incertae sedis*, from how far a
+    form lies from every known plan, how empty its cell of the menagerie grid is, how far it has drifted
+    toward another plan, and whether it has left every way of life its kind's founders have. A species is
+    measured only past what its own kind's founders reach. Of 66 founders, 63 grade Common and none past
+    Rare; two valleys run a year gave 25 Common, 29 Scarce, 9 Rare, 6 Aberrant and 1 *Incertae sedis*.
+    Scarce and above frame the species card, the creature card and the litter's thumbnails in their
+    colour; every card names its grade.
+  - **The bestiary** (`src/ui/bestiary.ts`, a screen from the main menu and the codex): a page for every
+    species of every world, kept in the profile across games and in its exported file, with the common
+    name, binomial, kind, grade, habitat, world, day, ancestor and end, and its founder as a `CAM2:` code;
+    portraits are drawn when shown, never stored. Bounded at 1,200 pages and 480,000 characters of codes.
+    Filters by kind, realm and grade, and a checklist of 792 forms (33 plans × land, water, air × 8
+    coverings).
+  - The Studio's tab of one specimen per plan is now "Type specimens", so the two are not confused.
+- [ ] **F4 — The world at Low.** Ground textured by biome, denser grass near the camera, shadows at Low,
+  water with depth colour and a shoreline, haze in the valley, canopies that read as leaves up close.
+- [ ] **F5 — Things to come back for.** Surveys (wild specimens brought home from a planet's biomes,
+  stranger from harsher ones), weekly seeded shows (a race, a swim, a glide; ribbons; a result code), and
+  daily tasks fed by discoveries.

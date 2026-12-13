@@ -48,7 +48,8 @@ export type IconName =
   | 'share'
   | 'link'
   | 'picture'
-  | 'record';
+  | 'record'
+  | 'trilobite';
 
 const INK = '#0f2a44';
 
@@ -277,6 +278,13 @@ const PATHS: Record<IconName, ReactElement> = {
   ),
   // a red lamp: recording
   record: <circle cx="12" cy="12" r="6.4" fill="#e5523d" stroke="#4a0f08" strokeWidth="1.2" />,
+  // a trilobite: the bestiary
+  trilobite: (
+    <>
+      <path d="M12 3.2c-3.9 0-7 2.2-7 5.2 0 .9.3 1.6.8 2.2l.9 6.3c.4 2.6 2.7 4.3 5.3 4.3s4.9-1.7 5.3-4.3l.9-6.3c.5-.6.8-1.3.8-2.2 0-3-3.1-5.2-7-5.2z" fill="currentColor" opacity="0.92" />
+      <path d="M10 8.8v10.4M14 8.8v10.4M7.2 11.6h9.6M7.6 14.2h8.8M8.1 16.8h7.8" fill="none" stroke={INK} strokeWidth="1.1" strokeLinecap="round" opacity="0.55" />
+    </>
+  ),
 };
 
 /**

@@ -8,6 +8,7 @@
  *   New game      set-up: a name, the first creature, the valley (or a world sent as a link, set up as sent)
  *   Load game     the save slots (and importing a save file)
  *   Codex         the discoveries kept across games, what they unlock, and this week's challenge
+ *   Bestiary      every species that has lived in the player's worlds, and the checklist of forms
  *   Settings      graphics, sound, game
  *   Controls      what the mouse and the keys do
  *   Quit          keeps the game and closes the window where a page may; else says it is safe to
@@ -28,6 +29,7 @@ import { coherence } from '../../engine/morphospace';
 import { PartBoundary, fetching } from '../ScreenBoundary';
 import { beginNewGame, continueGame, founderFor, quitGame } from '../game';
 import { codexCount, insightOf, useProfile } from '../profile';
+import { FORM_COUNT, formsFound } from '../bestiary';
 import type { Challenge } from '../challenge';
 import { PLANET_CAP } from '../../sim/planetDesign';
 import { CodexPanel } from './CodexPanel';
@@ -39,9 +41,9 @@ import { ControlsPanel, LoweredNotice, NewGamePanel, SavesPanel, SettingsPanel }
 import { Icon } from './icons';
 import pkg from '../../../package.json';
 
-type Screen = 'home' | 'new' | 'load' | 'codex' | 'settings' | 'controls' | 'bye';
+type Screen = 'home' | 'new' | 'load' | 'codex' | 'bestiary' | 'settings' | 'controls' | 'bye';
 
-const TITLES: Record<Exclude<Screen, 'home' | 'bye'>, string> = { new: 'New game', load: 'Load game', codex: 'Codex', settings: 'Settings', controls: 'Controls' };
+const TITLES: Record<Exclude<Screen, 'home' | 'bye'>, string> = { new: 'New game', load: 'Load game', codex: 'Codex', bestiary: 'Bestiary', settings: 'Settings', controls: 'Controls' };
 
 /**
  * This week's challenge, begun: its seed, scenario and world, a random first creature, in the world.
@@ -55,6 +57,8 @@ function playChallenge(c: Challenge): Promise<void> {
 
 /** The menu's backdrop: one creature on the turntable — fetched once the menu is up. */
 const Stage = lazy(fetching(() => import('./MenuStage')));
+/** The bestiary: fetched when first opened, with the portraits' renderer. */
+const Bestiary = lazy(fetching(() => import('./BestiaryPanel')));
 
 /** How long the menu is up, on a screen that shows a creature, before the stage is mounted (ms). */
 const STAGE_AFTER_MS = 1000;
@@ -74,7 +78,7 @@ export function MainMenu(): ReactElement {
   const [screen, setScreen] = useState<Screen>(() => {
     // (dev: ?menu=1&screen=settings opens a sub-screen, for inspection captures)
     const q = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('screen') : null;
-    if (q === 'new' || q === 'load' || q === 'codex' || q === 'settings' || q === 'controls' || q === 'bye') return q;
+    if (q === 'new' || q === 'load' || q === 'codex' || q === 'bestiary' || q === 'settings' || q === 'controls' || q === 'bye') return q;
     // (a world sent as a link has just arrived: the page that sets it up is the one to open on)
     return useInvite.getState().arrivals > SHOWN ? 'new' : 'home';
   });
@@ -90,6 +94,7 @@ export function MainMenu(): ReactElement {
   const game = useStore((s) => s.game);
   const profile = useProfile();
   const codexLine = `${codexCount(profile).made} of ${codexCount(profile).of} discoveries · ${insightOf(profile)} insight`;
+  const bestiaryLine = `${profile.bestiary.length} species · ${formsFound(profile.bestiary).size} of ${FORM_COUNT} forms`;
   const current = useStore((s) => s.nodes[s.currentId]);
   const skinMode = useStore((s) => s.skinMode);
   const [preview, setPreview] = useState<Genome | null>(null);
@@ -208,6 +213,11 @@ export function MainMenu(): ReactElement {
               <b>Codex</b>
               {home && <small>{codexLine}</small>}
             </button>
+            <button className={lit('bestiary')} onClick={() => setScreen('bestiary')} title={home ? undefined : 'Bestiary'}>
+              <Icon name="trilobite" />
+              <b>Bestiary</b>
+              {home && <small>{bestiaryLine}</small>}
+            </button>
             <button className={lit('settings')} onClick={() => setScreen('settings')} title={home ? undefined : 'Settings'}>
               <Icon name="gear" />
               <b>Settings</b>
@@ -236,7 +246,7 @@ export function MainMenu(): ReactElement {
           </footer>
         </div>
         {!home && (
-          <section className="mm-sub glass" aria-label={TITLES[screen]}>
+          <section className={`mm-sub glass${screen === 'bestiary' ? ' mm-sub-wide' : ''}`} aria-label={TITLES[screen]}>
             <div className="mm-sub-head">
               <h2>{TITLES[screen]}</h2>
               <button className="round close" onClick={() => setScreen('home')} aria-label="Back to the menu" title="Back to the menu (Esc)">
@@ -246,7 +256,12 @@ export function MainMenu(): ReactElement {
             <div className="mm-sub-body">
               {screen === 'new' && <NewGamePanel onPreview={onPreview} onStart={beginNewGame} staged={backdrop} slow={noGpu === true || dropped} />}
               {screen === 'load' && <SavesPanel mode="load" />}
-              {screen === 'codex' && <CodexPanel onPlay={(c) => void playChallenge(c)} />}
+              {screen === 'codex' && <CodexPanel onPlay={(c) => void playChallenge(c)} onBestiary={() => setScreen('bestiary')} />}
+              {screen === 'bestiary' && (
+                <Suspense fallback={<p className="bst-empty">Opening the bestiary…</p>}>
+                  <Bestiary />
+                </Suspense>
+              )}
               {screen === 'settings' && <SettingsPanel />}
               {screen === 'controls' && <ControlsPanel />}
             </div>

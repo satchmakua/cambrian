@@ -12,6 +12,8 @@ import { usePortrait } from '../viewer/portrait';
 import { getWorld } from './worldStore';
 import { usePanel } from './usePanel';
 import { kindWords, lifeWords } from './speciesWords';
+import { speciesTier } from '../sim/rarity';
+import { TierPill, gradedClass } from './TierPill';
 import { Icon } from '../ui/menu/icons';
 
 function hueCss(h: number, l = 58): string {
@@ -224,6 +226,7 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
   const founder = usePortrait(changed ? p?.founder : null, true);
   if (!p) return null;
   const color = hueCss(p.hue);
+  const tier = speciesTier(p);
   const shown = ROWS.filter((r) => {
     // (a share that has never moved off where it started says nothing)
     if (!r.share || p.trend.length === 0) return true;
@@ -231,7 +234,7 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
     return Math.max(...vs) - Math.min(...vs) > 0.01;
   });
   return (
-    <aside className={`species-card${panel.folded ? ' folded' : ''}`} ref={panel.ref}>
+    <aside className={`species-card${panel.folded ? ' folded' : ''}${gradedClass(tier)}`} ref={panel.ref}>
       <div className={`critter-head ${panel.head.className}`} onPointerDown={panel.head.onPointerDown} onDoubleClick={panel.head.onDoubleClick} title="drag to move it; double-click to put it back">
         <h3 style={{ borderColor: color }}>{p.name}</h3>
         <button className="fold" onClick={() => panel.fold()} title={panel.folded ? 'open the card' : 'fold the card away'} aria-label={panel.folded ? 'Open the card' : 'Fold the card'}>
@@ -247,7 +250,8 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
       <p className="named">
         {p.latin && <i>{p.latin}</i>}
         {p.latin ? ', ' : ''}
-        {p.latin ? kindWords(p.kind) : kindWords(p.kind).replace(/^./, (c) => c.toUpperCase())}
+        {p.latin ? kindWords(p.kind) : kindWords(p.kind).replace(/^./, (c) => c.toUpperCase())}{' '}
+        <TierPill tier={tier} />
       </p>
       <p className="doing">
         {p.became ? (

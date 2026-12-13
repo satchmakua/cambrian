@@ -11,7 +11,7 @@
  * The same stage is lent, a turn at a time, to whoever draws something other than a portrait on it
  * (`withTurntable`: the bodies of one line, each turned as it is drawn — what a clip is recorded from).
  */
-import { createRoot, useThree } from '@react-three/fiber';
+import { createRoot, extend, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useEffect, useRef, useState } from 'react';
@@ -86,6 +86,9 @@ function Scene({ phenotype, onReady }: { phenotype: Phenotype; onReady: (draw: (
  */
 function stage(width: number, height: number): { root: ReturnType<typeof createRoot>; canvas: HTMLCanvasElement } {
   if (!canvas) {
+    // a <Canvas> registers three's classes with the renderer when it mounts; the bestiary can ask
+    // for portraits before any has, so the stage registers them itself
+    extend(THREE as unknown as Parameters<typeof extend>[0]);
     canvas = document.createElement('canvas');
     canvas.width = width * 2;
     canvas.height = height * 2;

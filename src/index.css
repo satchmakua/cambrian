@@ -5064,3 +5064,365 @@ section > .opt-row:last-child {
   font-size: 12.5px;
   line-height: 1.45;
 }
+
+/* --- names, grades and the bestiary -------------------------------------------------------------- */
+
+/*
+ * A grade is a frame in its colour and a glow of it: pewter, verdigris, cinnabar, murex, and for a form of
+ * no known plan, nacre. Any element given a .tier-* class carries its grade's two colours; .framed draws them.
+ */
+.tier-common {
+  --tier: #a9b8c6;
+  --tier-glow: rgba(169, 184, 198, 0);
+}
+
+.tier-scarce {
+  --tier: #43d3a3;
+  --tier-glow: rgba(67, 211, 163, 0.34);
+}
+
+.tier-rare {
+  --tier: #ff8a4c;
+  --tier-glow: rgba(255, 138, 76, 0.42);
+}
+
+.tier-aberrant {
+  --tier: #e65aa8;
+  --tier-glow: rgba(230, 90, 168, 0.5);
+}
+
+.tier-incertae {
+  --tier: #f1ecff;
+  --tier-glow: rgba(214, 200, 255, 0.62);
+  --nacre: conic-gradient(from 210deg, #ffd6ef, #c6f2ff, #dcffd0, #fff0c2, #ecd2ff, #ffd6ef);
+}
+
+.framed {
+  border: 2px solid var(--tier);
+  box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.6), 0 0 14px 1px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* a grade's name, a small pill in its colour (world/TierPill.tsx) */
+.tier-pill {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--nacre, var(--tier));
+  color: #0b1a2a;
+  font-family: var(--f-title);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: 1px;
+  box-shadow: 0 0 8px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* a graded card or litter slot: Scarce and above wear their grade's colour as a frame and a glow */
+.critter.graded,
+.species-card.graded {
+  border-color: var(--tier);
+  box-shadow: var(--glass-lift), 0 0 0 1px var(--tier), 0 0 22px 2px var(--tier-glow);
+}
+
+.thumb.graded,
+.thumb.graded:hover {
+  border-color: var(--tier);
+}
+
+.thumb.graded {
+  box-shadow: inset 0 0 0 1px var(--tier), 0 0 12px 1px var(--tier-glow), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.thumb.graded:hover {
+  box-shadow: inset 0 0 0 1px var(--tier), 0 0 18px 3px var(--tier-glow), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* the menu's sub-screen, wide enough for a shelf of pages */
+.mm-sub.mm-sub-wide {
+  width: min(1060px, calc(100vw - 340px));
+}
+
+@media (max-width: 1180px) {
+  .mm-sub.mm-sub-wide {
+    width: calc(100vw - 166px);
+  }
+}
+
+@media (max-width: 760px) {
+  .mm-sub.mm-sub-wide {
+    width: 100%;
+  }
+}
+
+.bst-sum {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.bst-sum b {
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.bst-sum small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bst-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 10px 0 12px;
+}
+
+.bst-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.bst-filters .seg button {
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+
+/* a grade's choice carries a bead of its colour */
+.bst-tiers button b {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--nacre, var(--tier));
+  box-shadow: 0 0 6px var(--tier-glow), inset 0 0 0 1px rgba(2, 10, 20, 0.45);
+  vertical-align: 0;
+}
+
+.bst-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 12px;
+}
+
+/* a page: glass framed in its grade's colour */
+.bst-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 7px 7px 8px;
+  border: 2px solid var(--tier);
+  border-radius: 12px;
+  /* an opaque page with a breath of its grade's colour; the colour itself stays in the frame */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tier) 12%, #2a5a88) 0%, color-mix(in srgb, var(--tier) 7%, #12304f) 60%) padding-box,
+    var(--nacre, var(--tier)) border-box;
+  box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.6), 0 0 16px 1px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.bst-page.tier-incertae {
+  border-color: transparent;
+}
+
+.bst-shot {
+  position: relative;
+}
+
+.bst-shot img,
+.bst-shot .ph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--well-edge);
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 40%, #1d4469, #0a2038);
+  object-fit: cover;
+}
+
+.bst-shot .ph.lost {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* its grade, on a pill of its colour over the portrait's corner */
+.bst-tier {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 8px 2px;
+  border: 1px solid rgba(2, 10, 20, 0.7);
+  border-radius: 999px;
+  background: var(--nacre, var(--tier));
+  color: #0b1d30;
+  font-family: var(--f-title);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 10px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.tier-common .bst-tier {
+  background: rgba(169, 184, 198, 0.85);
+}
+
+.bst-page h4 {
+  margin: 7px 2px 0;
+  font-family: var(--f-title);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.bst-page p {
+  margin: 2px 2px 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* the binomial and the kind, as the species card prints them */
+.bst-kind {
+  color: var(--muted);
+}
+
+.bst-kind i {
+  color: var(--fg);
+}
+
+.bst-kind em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.bst-where,
+.bst-from {
+  color: rgba(var(--fg-rgb), 0.82);
+}
+
+.bst-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto !important;
+  padding-top: 4px;
+  color: var(--muted);
+}
+
+.bst-page.gone h4 {
+  color: rgba(var(--fg-rgb), 0.72);
+}
+
+button.bst-copy {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.bst-more {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 0;
+}
+
+.bst-empty {
+  margin: 18px 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* the checklist: a well, each kind a row of its forms by realm and covering */
+.bst-list {
+  margin-top: 16px;
+  border: 1px solid var(--well-edge);
+  border-radius: 12px;
+  background: var(--well);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.bst-list h3 {
+  margin: 0;
+  padding: 6px 14px 5px;
+  border-bottom: 1px solid var(--well-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+  font-family: var(--f-title);
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.bst-list h3 small {
+  color: var(--muted);
+  font-family: var(--f-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bst-check {
+  padding: 8px 14px 12px;
+  overflow-x: auto;
+}
+
+.bst-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 13px;
+}
+
+.bst-check-row.head,
+.bst-check-row.sub {
+  height: 16px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.bst-check-kind {
+  flex: 0 0 92px;
+  overflow: hidden;
+  color: rgba(var(--fg-rgb), 0.78);
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bst-check-realm {
+  flex: 0 0 102px;
+  font-family: var(--f-title);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.bst-check-group {
+  display: flex;
+  flex: 0 0 102px;
+  gap: 2px;
+}
+
+.bst-check-cov {
+  flex: 0 0 11px;
+  text-align: center;
+  font-size: 8.5px;
+}
+
+.bst-check .cell {
+  flex: 0 0 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(150, 205, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(150, 205, 255, 0.1);
+}
+
+.bst-check .cell.lit {
+  background: var(--nacre, var(--tier));
+  box-shadow: 0 0 6px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}

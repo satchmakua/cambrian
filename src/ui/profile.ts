@@ -14,16 +14,25 @@
  * It also keeps whether the player has had the guided first game (ui/guide.ts): offered to a fresh profile,
  * never again once it is finished or left.
  *
+ * And it keeps the BESTIARY (ui/bestiary.ts): every species that has lived in the player's worlds, under a
+ * localStorage key of its own (it runs to some hundreds of kilobytes, and is written as species arise, apart
+ * from the profile's own writes).
+ *
  * Kept in localStorage beside the settings (it is a few kilobytes), and exported and imported as a file from
- * the codex. Everything read back is checked field by field; what will not read starts a fresh profile.
+ * the codex, the bestiary with it. Everything read back is checked field by field; what will not read starts
+ * a fresh profile.
  */
 import { create } from 'zustand';
 import type { Found } from '../sim/discoveries';
 import { DISCOVERIES, discoveryById } from '../sim/discoveries';
 import { better, readResult } from './challenge';
 import { SESSION_KEY } from './saves';
+import { checkBestiary, recordWorld, type BestiaryEntry } from './bestiary';
+import type { World } from '../sim/world';
 
 export const PROFILE_KEY = 'cambrian.profile.v1';
+/** the bestiary's own key */
+export const BESTIARY_KEY = 'cambrian.bestiary.v1';
 export const PROFILE_FORMAT = 'cambrian-profile';
 
 /** One discovery in the codex: when it was first made (the browser's clock), what it was, and how often. */
@@ -286,13 +295,28 @@ export function recordResult(p: Profile, code: string): Profile {
 }
 
 /**
- * The profile as a file of its own (the codex's export).
+ * The profile as a file of its own (the codex's export), the bestiary with it.
  *
  * @param p - The profile.
+ * @param bestiary - The bestiary.
  * @returns The file's text.
  */
-export function serializeProfile(p: Profile): string {
-  return JSON.stringify({ format: PROFILE_FORMAT, v: 1, ...p });
+export function serializeProfile(p: Profile, bestiary: readonly BestiaryEntry[] = []): string {
+  return JSON.stringify({ format: PROFILE_FORMAT, v: 1, ...p, bestiary });
+}
+
+/**
+ * The bestiary a profile file carries (none in a file written before there was one).
+ *
+ * @param text - The file's text.
+ * @returns The bestiary.
+ */
+export function bestiaryOfFile(text: string): BestiaryEntry[] {
+  try {
+    return checkBestiary((JSON.parse(text) as { bestiary?: unknown }).bestiary);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -357,6 +381,23 @@ function keep(p: Profile): void {
   }
 }
 
+function loadBestiary(): BestiaryEntry[] {
+  try {
+    if (typeof localStorage !== 'undefined') return checkBestiary(JSON.parse(localStorage.getItem(BESTIARY_KEY) ?? '[]'));
+  } catch {
+    /* unreadable or blocked: an empty bestiary */
+  }
+  return [];
+}
+
+function keepBestiary(list: readonly BestiaryEntry[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(BESTIARY_KEY, JSON.stringify(list));
+  } catch {
+    /* storage full or blocked: the bestiary lasts until the page closes */
+  }
+}
+
 interface ProfileStore extends Profile {
   /** count a world's discoveries in (those not yet counted); what each earned, for the banner */
   earnFrom: (found: readonly Found[], at: { seed: number; doubled: boolean; god: boolean }) => (Earning & { found: Found })[];
@@ -366,6 +407,12 @@ interface ProfileStore extends Profile {
   replace: (p: Profile) => void;
   /** the guided first game finished or left ('done'), or to be offered again ('fresh') */
   setGuide: (mark: GuideMark) => void;
+  /** every species that has lived in the player's worlds (ui/bestiary.ts) */
+  bestiary: BestiaryEntry[];
+  /** write a world's species into the bestiary (those new to it, and how the others have ended) */
+  noteWorld: (w: World, world: string) => void;
+  /** the bestiary replaced (a profile file opened) */
+  replaceBestiary: (list: BestiaryEntry[]) => void;
 }
 
 const current = (s: Profile): Profile => ({ earned: s.earned, spent: s.spent, codex: s.codex, counted: s.counted, unlocked: s.unlocked, sandbox: s.sandbox, results: s.results, guide: s.guide });
@@ -377,6 +424,18 @@ export const useProfile = create<ProfileStore>((set, get) => {
   };
   return {
     ...load(),
+    bestiary: loadBestiary(),
+    noteWorld: (w, world) => {
+      const next = recordWorld(get().bestiary, w, { world, now: Date.now() });
+      if (!next) return;
+      keepBestiary(next);
+      set({ bestiary: next });
+    },
+    replaceBestiary: (list) => {
+      const next = checkBestiary(list);
+      keepBestiary(next);
+      set({ bestiary: next });
+    },
     earnFrom: (found, at) => {
       let p = current(get());
       const made: (Earning & { found: Found })[] = [];

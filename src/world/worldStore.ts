@@ -25,6 +25,7 @@ import { readyGround } from './planet/planetBaker';
 import type { PlanetSurface } from '../sim/planetSurface';
 import { skyAt, WATCHED } from './precip';
 import type { Traits } from '../sim/traits';
+import { tierOf, type Tier } from '../sim/rarity';
 import { useSettings } from '../ui/settings';
 import { checkSetup, DEFAULT_SETUP, type GameSetup } from '../ui/saves';
 import { valleyStore } from '../ui/valleyStore';
@@ -388,6 +389,8 @@ export interface CreatureCard {
   kills: number;
   traits: Traits;
   genome: Genome;
+  /** how unusual its form is, as one of its species' kind (src/sim/rarity.ts) */
+  tier: Tier;
   alive: boolean;
   flying: boolean; // on the wing right now
   /** the other party in what it is doing — the prey it hunts, what it flees, the carcass it eats */
@@ -648,6 +651,7 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
         kills: c.kills,
         traits: c.traits,
         genome: c.genome,
+        tier: tierOf(c.genome, speciesById(w, c.species)?.kind),
         alive: c.alive,
       };
     }
