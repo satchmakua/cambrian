@@ -28,7 +28,7 @@ import { PACE, type Pace, type StageStatus } from './pace';
 import { clearingOf, lensFor, type StageRect } from './clearing';
 import { StageSet } from './StageSet';
 import { StagePost } from './StagePost';
-import { SET_LOOKS, setOf, swims } from './stageLook';
+import { STAGE_SCENES, lookOf, setOf, swims, type StageScene } from './stageLook';
 
 // Dev/headless: a URL `view` param picks a canonical camera angle for reproducible face shots.
 // The creature faces +Z, so 'front' looks back along +Z at the head; 'side' from +X. `head=1`
@@ -45,6 +45,16 @@ function devHead(): boolean {
 // Dev/headless: ?forcestage=1 measures the stage even where the browser draws in software (with the
 // menu's ?menu=1&forcestage=1, which mounts its backdrop there), to see what the frame pacing makes of it.
 const DEV_MEASURE = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('forcestage') === '1';
+
+/**
+ * The scene the stage is set in. Dev builds take `?stageset=forest|meadow|plain|desert`, to
+ * compare them; every build without it is set in the desert.
+ */
+const SCENE: StageScene = ((): StageScene => {
+  if (!import.meta.env.DEV || typeof location === 'undefined') return 'desert';
+  const v = new URLSearchParams(location.search).get('stageset');
+  return STAGE_SCENES.find((s) => s === v) ?? 'desert';
+})();
 
 // Dev/headless: ?failstage=1 makes this viewport fail to draw, to see what the screens around it do.
 const DEV_FAIL = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('failstage') === '1';
@@ -230,8 +240,9 @@ export function CreatureViewer({
   );
   // the breeder's set, from the creature's habitat, and how much post-processing the graphics allow
   const set = useMemo(() => setOf(traitsOf(phenotype)), [phenotype]);
-  const look = SET_LOOKS[set];
-  const post = backdrop ? 'off' : quality.stagePost;
+  const look = lookOf(SCENE, set);
+  const plain = SCENE === 'plain';
+  const post = backdrop || plain ? 'off' : quality.stagePost;
   const [postReady, setPostReady] = useState(false);
   // (shown once the creature's shaders are built, and the post-processing's with them)
   const ready = warm && (post === 'off' || postReady);
@@ -359,7 +370,15 @@ export function CreatureViewer({
             <StudioEnvironment />
           </>
         ) : (
-          <StageSet set={set} size={size} groundY={groundY} footprint={footprint} shadows={quality.shadows} blob={quality.contactShadow === 0} />
+          <StageSet
+            scene={SCENE}
+            look={look}
+            size={size}
+            groundY={groundY}
+            footprint={footprint}
+            shadows={quality.shadows}
+            blob={!plain && quality.contactShadow === 0}
+          />
         )}
         {post !== 'off' && <StagePost key={post} level={post} look={look} size={size} onReady={setPostReady} />}
 
@@ -388,7 +407,7 @@ export function CreatureViewer({
         <Framer size={size} focus={faceFocus} view={backdrop ? null : look.camera} />
         {covers && covers.length > 0 && <Lens covers={covers} onClearing={onClearing} />}
       </Canvas>
-      {!backdrop && <div ref={vignette} className="stage-vignette" style={{ '--edge': look.vignette } as CSSProperties} />}
+      {!backdrop && !plain && <div ref={vignette} className="stage-vignette" style={{ '--edge': look.vignette } as CSSProperties} />}
       {says === 'wait' && <p className="stage-says">Preparing…</p>}
       {says === 'still' && <p className="stage-says">Drawing is slow on this machine, so the creature holds still. Drag to turn it.</p>}
     </>
