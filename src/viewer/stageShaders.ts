@@ -8,10 +8,7 @@
  * `farShoreZ`.
  */
 import * as THREE from 'three';
-import { floorTexels, groundTexels, type GroundTexels, type SetLook } from './stageLook';
-
-/** Which floor a scene stands on. */
-export type FloorKind = 'barren' | 'forest' | 'meadow';
+import { LAKE_DEPTH, floorTexels, type SetLook, type StageScene } from './stageLook';
 
 /**
  * A floor's textures: colour (alpha: the forest's light through leaves) and its relief.
@@ -25,7 +22,7 @@ export interface FloorTextures {
   mean: number;
 }
 
-const FLOORS = new Map<FloorKind, FloorTextures>();
+const FLOORS = new Map<StageScene, FloorTextures>();
 let BLOB: THREE.DataTexture | null = null;
 
 /**
@@ -34,11 +31,10 @@ let BLOB: THREE.DataTexture | null = null;
  * @param kind - Which floor.
  * @returns Its textures.
  */
-export function floorTextures(kind: FloorKind): FloorTextures {
+export function floorTextures(kind: StageScene): FloorTextures {
   const had = FLOORS.get(kind);
   if (had) return had;
-  const t: GroundTexels =
-    kind === 'barren' ? groundTexels(256, 7) : floorTexels(kind, 256);
+  const t = floorTexels(kind, 256);
   const tile = (data: Uint8Array, srgb: boolean): THREE.DataTexture => {
     const tex = new THREE.DataTexture(data, t.size, t.size, THREE.RGBAFormat);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -229,8 +225,9 @@ float sunAt(vec2 xz) {
 
 /** the lake: its floor's height (× size) at q (× size), from the shore curves */
 const LAKE_GLSL = /* glsl */ `
+uniform float uShore;
 float shoreZ(float x) {
-  return -2.5 + 0.35 * sin(0.55 * x + 1.7) + 0.2 * sin(1.3 * x);
+  return uShore + 0.35 * sin(0.55 * x + 1.7) + 0.2 * sin(1.3 * x);
 }
 float farZ(float x) {
   return -10.5 + 0.8 * sin(0.21 * x + 0.4);
@@ -240,7 +237,7 @@ float lakeH(vec2 q) {
   float f = farZ(q.x);
   float lake = smoothstep(0.0, 0.55, s - q.y) * smoothstep(0.0, 1.4, q.y - f);
   float hills = max(0.0, f - q.y) * (0.12 + 0.05 * sin(q.x * 0.37 + 1.1));
-  return -0.24 * lake + min(hills, 1.3);
+  return -${LAKE_DEPTH.toFixed(3)} * lake + min(hills, 1.3);
 }
 `;
 
@@ -307,9 +304,7 @@ void main() {
   #endif
 }`;
 
-/**
- * The floor and the desert's stones; with LAKE, the floor dips under the meadow's lake.
- */
+/** The floor: with DAPPLE, the forest's, in patches of sun; with LAKE, the meadow's. */
 export const GROUND_VERT = /* glsl */ `
 varying vec3 vPos;
 varying vec3 vNrm;
@@ -353,18 +348,12 @@ varying vec3 vNrm;
 varying vec3 vCam;
 void main() {
   vec2 p = vPos.xz / uTile;
-#ifdef STONE
-  vec3 n = normalize(vNrm);
-  vec3 a = texture2D(uAlbedo, p * 0.7 + vPos.y / uTile * 0.5).rgb;
-  vec3 albedo = mix(vec3(dot(a, vec3(0.3333))), a, 0.45) * uTint * 1.25;
-#else
   vec3 a = texture2D(uAlbedo, p).rgb;
   // (a broad second reading breaks up the tile's repeat)
   vec3 b = texture2D(uAlbedo, p * 0.173 + vec2(0.37, 0.71)).rgb;
   vec3 albedo = a * uTint * clamp(dot(b, vec3(0.3333)) / uMean, 0.55, 1.5);
   vec3 t = texture2D(uNormal, p).xyz * 2.0 - 1.0;
   vec3 n = normalize(vNrm * t.z + vec3(t.x, 0.0, t.y));
-#endif
   float lit = poolAt(vPos);
 #ifdef DAPPLE
   lit = max(lit, sunAt(vPos.xz) * 0.95);
@@ -457,8 +446,10 @@ void main() {
   vec3 c = mix(uDeep, refl, fres);
   c += uKeyCol * pow(max(dot(r, uKeyDir), 0.0), 300.0) * 3.0;
   c = mix(c, uHaze, smoothstep(uHazeNear, uHazeFar, length(vPos.xz)));
-  gl_FragColor = vec4(c, mix(0.35, 0.94, smoothstep(0.0, 0.06, depth))
-    * smoothstep(0.0, 0.008, depth));
+  // (seen steeply, close in, the water is clearer: what is in it shows through, darkened;
+  // toward the far shore it is all reflection)
+  float a = mix(0.35, 0.94, smoothstep(0.0, 0.06, depth)) * smoothstep(0.0, 0.008, depth);
+  gl_FragColor = vec4(c, a * mix(0.5, 1.0, smoothstep(0.05, 0.5, fres)));
   ${OUT}
 }`;
 

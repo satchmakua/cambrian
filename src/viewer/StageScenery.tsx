@@ -16,7 +16,14 @@ import { type ReactElement, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mulberry32 } from '../engine/rng';
-import { farShoreZ, fernsOf, shoreZ, trunksOf, type SetLook } from './stageLook';
+import {
+  LAKE_LEVEL,
+  farShoreZ,
+  fernsOf,
+  shoreZ,
+  trunksOf,
+  type SetLook,
+} from './stageLook';
 import {
   BARK_FRAG,
   BARK_VERT,
@@ -36,9 +43,6 @@ import {
   skyUniforms,
   unit,
 } from './stageShaders';
-
-/** the meadow's water level, × the creature's size, against its floor's */
-export const WATER_LEVEL = -0.06;
 
 /**
  * Parts as one mesh, each made non-indexed, with the attributes they all have.
@@ -236,9 +240,10 @@ function shaftGeometry(
  *
  * @param size - The creature's size.
  * @param y - The floor's height.
+ * @param shore - Where the near shore crosses the middle of the set (stageLook.ts).
  * @returns The grass.
  */
-function grassGeometry(size: number, y: number): THREE.BufferGeometry {
+function grassGeometry(size: number, y: number, shore: number): THREE.BufferGeometry {
   const rnd = mulberry32(0x6a55);
   const pos: number[] = [];
   const tip: number[] = [];
@@ -250,7 +255,7 @@ function grassGeometry(size: number, y: number): THREE.BufferGeometry {
     const a = rnd() * Math.PI * 2;
     const x = Math.sin(a) * r;
     const z = Math.cos(a) * r;
-    if (z < shoreZ(x) + 0.15) continue;
+    if (z < shoreZ(x, shore) + 0.15) continue;
     if (Math.hypot(x, z - camZ) < 0.7) continue;
     const grow = 1 + 1.6 * THREE.MathUtils.smoothstep(r, 0.6, 3);
     const h = (0.02 + 0.03 * rnd()) * grow * (z > 0.3 ? 0.45 : 1);
@@ -452,7 +457,15 @@ export function ForestScenery({ look, size, groundY }: SceneryProps): ReactEleme
  *
  * @returns The meadow's meshes.
  */
-export function MeadowScenery({ look, size, groundY }: SceneryProps): ReactElement {
+export function MeadowScenery({
+  look,
+  size,
+  groundY,
+  shore,
+}: SceneryProps & {
+  /** where the near shore crosses the middle of the set (stageLook.ts `shoreZ`) */
+  shore: number;
+}): ReactElement {
   const mats = useMemo(
     () => ({
       grass: new THREE.ShaderMaterial({
@@ -482,7 +495,8 @@ export function MeadowScenery({ look, size, groundY }: SceneryProps): ReactEleme
           uTreeRefl: { value: lin('#56684f') },
           uTime: { value: 0 },
           uSize: { value: size },
-          uLevel: { value: WATER_LEVEL },
+          uLevel: { value: LAKE_LEVEL },
+          uShore: { value: shore },
         },
       }),
       treeline: new THREE.ShaderMaterial({
@@ -496,18 +510,22 @@ export function MeadowScenery({ look, size, groundY }: SceneryProps): ReactEleme
         },
       }),
     }),
-    [look, size],
+    [look, size, shore],
   );
   const geo = useMemo(() => {
-    const water = new THREE.PlaneGeometry(34 * size, 13 * size);
+    // (from beyond the far shore to just past the near one's bends, and no nearer: where
+    // the floor is above it the water is cut away, but its shader still runs there)
+    const near = (shore + 0.6) * size;
+    const far = -14.8 * size;
+    const water = new THREE.PlaneGeometry(34 * size, near - far);
     water.rotateX(-Math.PI / 2);
-    water.translate(0, groundY + WATER_LEVEL * size, -8.3 * size);
+    water.translate(0, groundY + LAKE_LEVEL * size, (near + far) / 2);
     return {
-      grass: grassGeometry(size, groundY),
+      grass: grassGeometry(size, groundY, shore),
       water,
       treeline: treelineGeometry(size, groundY),
     };
-  }, [size, groundY]);
+  }, [size, groundY, shore]);
   useEffect(
     () => () => {
       for (const m of Object.values(mats)) m.dispose();

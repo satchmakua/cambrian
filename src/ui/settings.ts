@@ -266,9 +266,9 @@ export interface RenderQuality {
    */
   airFine: boolean;
   /**
-   * the breeder stage's post-processing (viewer/StagePost): none at low creature detail (the set and its
-   * lights alone, close to free on a built-in chip), bloom and a grade at medium, and crease shading too
-   * at high
+   * the breeder stage's post-processing (viewer/StagePost): none at low creature detail
+   * (the set and its lights alone, close to free on a built-in chip), bloom and a grade
+   * at medium, and crease shading too at high
    */
   stagePost: PostLevel;
 }

@@ -1,10 +1,9 @@
 /**
- * The breeder's set, drawn (stageLook.ts has its looks). In every scene but the plain
- * one: a sky, a floor lit where the creature stands and lost in haze beyond, the scene's
- * own things about it (the desert's stones; the forest's trunks and ferns; the meadow's
- * grass and lake: StageScenery.tsx), specks drifting in the light. In every scene, the
- * set's lights: a key in front, a cool rim behind, the sky's and the floor's light, and a
- * little ambient.
+ * The breeder's set, drawn (stageLook.ts has its looks): a sky, a floor lit where the
+ * creature stands and lost in haze beyond, the scene's own things about it (the forest's
+ * trunks and ferns, the meadow's grass and lake: StageScenery.tsx), specks drifting in
+ * the light, and the set's lights: a key in front, a cool rim behind, the sky's and the
+ * floor's light, and a little ambient.
  *
  * Everything here but the creature's shadow is built in the set's frame and turned with
  * the camera's bearing each frame, with the environment the creature reflects: as the
@@ -16,13 +15,20 @@
  * so none of the creature's programs changes for them (the same lights, no fog), and
  * nothing here waits on a long shader build. The creature's shadow from the key light is
  * laid on the floor where shadows are drawn; where there is no soft contact shadow (Low),
- * a blob of shade under its footprint stands in for both.
+ * a blob of shade under its footprint stands in for both. A swimmer in the shallows has
+ * neither: its shadow would lie on the water.
  */
-import { type ReactElement, type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { stonesOf, type SetLook, type StageScene } from './stageLook';
-import { setEnvTexture, StudioEnvironment } from './StudioEnvironment';
+import {
+  SHORE,
+  WADING_SHORE,
+  wadingFloor,
+  type SetLook,
+  type StageScene,
+} from './stageLook';
+import { setEnvTexture } from './StudioEnvironment';
 import { ForestScenery, MeadowScenery } from './StageScenery';
 import {
   GROUND_FRAG,
@@ -38,7 +44,6 @@ import {
   litUniforms,
   moteGeometry,
   skyUniforms,
-  type FloorKind,
 } from './stageShaders';
 
 /**
@@ -48,56 +53,6 @@ import {
 const SKY_R = 18;
 const GROUND_R = 16;
 
-/** the menus' blue, behind the plain scene */
-const PLAIN_BLUE = '#0d2338';
-
-/**
- * The set's stones as one mesh: rough, flat-faced lumps half sunk in the ground.
- *
- * @param size - The creature's size.
- * @param y - The ground's height.
- * @returns The stones.
- */
-function stoneGeometry(size: number, y: number): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (const s of stonesOf(11, 2.4)) {
-    const g = new THREE.IcosahedronGeometry(1, 0);
-    const p = g.getAttribute('position') as THREE.BufferAttribute;
-    // a lump: each corner pushed in or out by a hash of where it is (the same corner on
-    // every face alike)
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i);
-      const yy = p.getY(i);
-      const z = p.getZ(i);
-      const h =
-        Math.sin(x * 12.9898 + yy * 78.233 + z * 37.719 + s.seed * 0.001) * 43758.5453;
-      const k = 0.62 + (h - Math.floor(h)) * 0.7;
-      // (flattened on top, as weathered stone is)
-      p.setXYZ(i, x * k, Math.min(yy * k, 0.55 + (h - Math.floor(h)) * 0.2), z * k);
-    }
-    g.scale(s.r * size, s.r * size * s.squat, s.r * size * (0.8 + (s.seed % 7) * 0.05));
-    g.rotateY(s.turn);
-    g.rotateZ(((s.seed % 13) / 13 - 0.5) * 0.5);
-    g.translate(s.x * size, y + s.r * size * s.squat * 0.3, s.z * size);
-    parts.push(g.index ? g.toNonIndexed() : g);
-  }
-  let count = 0;
-  for (const g of parts) count += g.getAttribute('position').count;
-  const pos = new Float32Array(count * 3);
-  let at = 0;
-  for (const g of parts) {
-    const a = g.getAttribute('position') as THREE.BufferAttribute;
-    pos.set(a.array as Float32Array, at);
-    at += g.getAttribute('position').count * 3;
-    g.dispose();
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  // (not indexed: each face keeps its own normal, as cut faces)
-  out.computeVertexNormals();
-  return out;
-}
-
 /**
  * The set's props: the scene and its look, the creature's size and footing, what is
  * drawn.
@@ -105,10 +60,14 @@ function stoneGeometry(size: number, y: number): THREE.BufferGeometry {
 export interface StageSetProps {
   scene: StageScene;
   look: SetLook;
+  /** the creature rests in the meadow's shallows (a swimmer) */
+  wades: boolean;
   /** the creature's size (its largest extent) */
   size: number;
-  /** the floor's height under the creature's middle */
+  /** the height of the creature's underside, where its feet meet the floor */
   groundY: number;
+  /** the creature's height, underside to top */
+  height: number;
   /**
    * the creature's footprint, across (x) and along (z), for its shade where there is none
    */
@@ -171,75 +130,32 @@ function SetLights({
 }
 
 /**
- * Turns the set's frame with the camera's bearing about the creature (the orbit's target
- * is its middle, the origin), and the environment the creature reflects with it.
+ * The breeder's set: its sky, floor, the scene's things and its lights, turned with the
+ * camera's bearing.
  *
- * @param turn - The set's frame.
- * @param env - The environment turns too (not where it is the studio's).
- * @param each - Anything else to do each frame.
- */
-function useTurn(
-  turn: RefObject<THREE.Group>,
-  env: boolean,
-  each?: (state: {
-    camera: THREE.Camera;
-    clock: THREE.Clock;
-    gl: THREE.WebGLRenderer;
-  }) => void,
-): void {
-  const scene = useThree((s) => s.scene);
-  useFrame((state) => {
-    const g = turn.current;
-    if (!g) return;
-    const c = state.camera.position;
-    const bearing = Math.atan2(c.x, c.z);
-    g.rotation.y = bearing;
-    if (env) scene.environmentRotation.set(0, bearing, 0);
-    each?.(state);
-  });
-}
-
-/**
- * The plain scene: the menus' blue behind the creature, the studio's reflections in it,
- * and the set's lights on it, nothing else.
- *
- * @returns The plain set.
- */
-function PlainSet({ look, size, shadows }: StageSetProps): ReactElement {
-  const turn = useRef<THREE.Group>(null);
-  useTurn(turn, false);
-  return (
-    <>
-      <color attach="background" args={[PLAIN_BLUE]} />
-      <StudioEnvironment />
-      <group ref={turn}>
-        <SetLights look={look} size={size} shadows={shadows} />
-      </group>
-    </>
-  );
-}
-
-/**
- * A scene with a floor and a sky: the desert, the forest or the meadow.
- *
+ * @param props - The scene, its look, and the creature's size and footing.
  * @returns The set.
  */
-function FloorSet({
+export function StageSet({
   scene: where,
   look,
+  wades,
   size,
   groundY,
+  height,
   footprint,
   shadows,
   blob,
 }: StageSetProps): ReactElement {
-  const floor: FloorKind =
-    where === 'desert' ? 'barren' : where === 'forest' ? 'forest' : 'meadow';
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const turn = useRef<THREE.Group>(null);
-  const tex = floorTextures(floor);
+  const tex = floorTextures(where);
   const leaves = where === 'forest' ? tex.albedo : null;
+  // (about a swimmer the meadow is raised, its lake's surface over the creature's
+  // underside, and its near shore runs in front of it)
+  const floorY = wades ? wadingFloor(groundY, height, size) : groundY;
+  const shore = wades ? WADING_SHORE : SHORE;
 
   // the creature's reflections are the set's own, turned with it
   useEffect(() => {
@@ -256,29 +172,6 @@ function FloorSet({
     const dapple: Record<string, THREE.IUniform> = leaves
       ? { uLeaves: { value: leaves }, uDappleScale: { value: 3.1 * size } }
       : {};
-    const surface = (stone: boolean): THREE.ShaderMaterial =>
-      new THREE.ShaderMaterial({
-        vertexShader: GROUND_VERT,
-        fragmentShader: GROUND_FRAG,
-        defines: stone
-          ? { STONE: '' }
-          : where === 'forest'
-            ? { DAPPLE: '' }
-            : where === 'meadow'
-              ? { LAKE: '' }
-              : {},
-        uniforms: {
-          ...litUniforms(look, size, stone ? 1 : 0.6),
-          ...dapple,
-          uAlbedo: { value: tex.albedo },
-          uNormal: { value: tex.normal },
-          uMean: { value: tex.mean },
-          uTint: { value: lin(look.ground.tint) },
-          uTile: { value: look.ground.tile * size * (stone ? 0.6 : 1) },
-          uSize: { value: size },
-          uMud: { value: lin('#4a3c2a') },
-        },
-      });
     return {
       sky: new THREE.ShaderMaterial({
         vertexShader: SKY_VERT,
@@ -292,8 +185,23 @@ function FloorSet({
           uGap: { value: lin('#eef4d2', 1.3) },
         },
       }),
-      ground: surface(false),
-      stone: surface(true),
+      ground: new THREE.ShaderMaterial({
+        vertexShader: GROUND_VERT,
+        fragmentShader: GROUND_FRAG,
+        defines: where === 'forest' ? { DAPPLE: '' } : { LAKE: '' },
+        uniforms: {
+          ...litUniforms(look, size, 0.6),
+          ...dapple,
+          uAlbedo: { value: tex.albedo },
+          uNormal: { value: tex.normal },
+          uMean: { value: tex.mean },
+          uTint: { value: lin(look.ground.tint) },
+          uTile: { value: look.ground.tile * size },
+          uSize: { value: size },
+          uShore: { value: shore },
+          uMud: { value: lin('#4a3c2a') },
+        },
+      }),
       motes: new THREE.ShaderMaterial({
         vertexShader: MOTE_VERT,
         fragmentShader: MOTE_FRAG,
@@ -311,19 +219,18 @@ function FloorSet({
         },
       }),
     };
-  }, [look, size, tex, leaves, where]);
+  }, [look, size, tex, leaves, where, shore]);
   const geo = useMemo(
     () => ({
       sky: new THREE.SphereGeometry(SKY_R * size, 48, 24),
       // (finer where the meadow's floor bends down under its lake)
       ground:
         where === 'meadow'
-          ? floorGeometry(GROUND_R * size, groundY, 60, 160)
-          : floorGeometry(GROUND_R * size, groundY),
-      stones: where === 'desert' ? stoneGeometry(size, groundY) : null,
-      motes: look.motes.count > 0 ? moteGeometry(size, groundY, look.motes.count) : null,
+          ? floorGeometry(GROUND_R * size, floorY, 60, 160)
+          : floorGeometry(GROUND_R * size, floorY),
+      motes: look.motes.count > 0 ? moteGeometry(size, floorY, look.motes.count) : null,
     }),
-    [size, groundY, look, where],
+    [size, floorY, look, where],
   );
   useEffect(
     () => () => {
@@ -335,14 +242,21 @@ function FloorSet({
     () => () => {
       geo.sky.dispose();
       geo.ground.dispose();
-      geo.stones?.dispose();
       geo.motes?.dispose();
     },
     [geo],
   );
 
+  // The set turns with the camera's bearing about the creature (the orbit's target is its
+  // middle, the origin), and the environment with it.
   const px = useMemo(() => new THREE.Vector2(), []);
-  useTurn(turn, true, (state) => {
+  useFrame((state) => {
+    const g = turn.current;
+    if (!g) return;
+    const c = state.camera.position;
+    const bearing = Math.atan2(c.x, c.z);
+    g.rotation.y = bearing;
+    scene.environmentRotation.set(0, bearing, 0);
     mats.motes.uniforms.uTime.value = state.clock.elapsedTime;
     const cam = state.camera as THREE.PerspectiveCamera;
     state.gl.getDrawingBufferSize(px);
@@ -366,12 +280,10 @@ function FloorSet({
           userData={{ noAO: true }}
         />
         <mesh geometry={geo.ground} material={mats.ground} />
-        {geo.stones && <mesh geometry={geo.stones} material={mats.stone} />}
-        {where === 'forest' && (
-          <ForestScenery look={look} size={size} groundY={groundY} />
-        )}
-        {where === 'meadow' && (
-          <MeadowScenery look={look} size={size} groundY={groundY} />
+        {where === 'forest' ? (
+          <ForestScenery look={look} size={size} groundY={floorY} />
+        ) : (
+          <MeadowScenery look={look} size={size} groundY={floorY} shore={shore} />
         )}
         {geo.motes && (
           <points
@@ -384,7 +296,7 @@ function FloorSet({
       </group>
       {/* (the key light's shadow of the creature, laid on the floor where shadows are
           drawn) */}
-      {shadows && (
+      {shadows && !wades && (
         <mesh
           position={[0, groundY + size * 0.0015, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -396,7 +308,7 @@ function FloorSet({
           <shadowMaterial transparent opacity={0.5} depthWrite={false} />
         </mesh>
       )}
-      {blob && (
+      {blob && !wades && (
         <mesh
           position={[0, groundY + size * 0.003, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -416,15 +328,4 @@ function FloorSet({
       )}
     </>
   );
-}
-
-/**
- * The breeder's set: its sky, floor, the scene's things and its lights, turned with the
- * camera's bearing. (The plain scene is the lights alone, on the menus' blue.)
- *
- * @param props - The scene, its look, and the creature's size and footing.
- * @returns The set.
- */
-export function StageSet(props: StageSetProps): ReactElement {
-  return props.scene === 'plain' ? <PlainSet {...props} /> : <FloorSet {...props} />;
 }

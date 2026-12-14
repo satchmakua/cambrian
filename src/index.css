@@ -100,13 +100,18 @@ body,
   pointer-events: none;
 }
 
-/* the breeder's vignette: the stage's edges darkened about the part the creature stands in (centred there
-   by CreatureViewer; a still layer under the cards, so it costs the 3D nothing) */
+/* the breeder's vignette: the stage's edges darkened about the part the creature stands
+   in (centred there by CreatureViewer; a still layer under the cards, so it costs the 3D
+   nothing) */
 .stage-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse var(--vw, 72%) var(--vh, 80%) at var(--vx, 50%) var(--vy, 50%), rgba(2, 6, 12, 0) 38%, rgba(2, 6, 12, var(--edge, 0.6)) 100%);
+  background: radial-gradient(
+    ellipse var(--vw, 72%) var(--vh, 80%) at var(--vx, 50%) var(--vy, 50%),
+    rgba(2, 6, 12, 0) 38%,
+    rgba(2, 6, 12, var(--edge, 0.6)) 100%
+  );
 }
 
 /* a title in a bar or a card: gold, with its dark rim (as the menu's) */

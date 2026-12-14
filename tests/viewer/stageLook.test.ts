@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import {
   SCENE_LOOKS,
-  SET_LOOKS,
   STAGE_SCENES,
+  LAKE_DEPTH,
+  LAKE_LEVEL,
+  WADING_SHORE,
   farShoreZ,
   fernsOf,
   floorTexels,
-  groundTexels,
-  lookOf,
-  setOf,
+  placeOf,
   shoreZ,
-  stonesOf,
   swims,
   trunksOf,
-  type GroundTexels,
+  wadingFloor,
+  type FloorTexels,
 } from '../../src/viewer/stageLook';
 import { qualityOf, PRESETS } from '../../src/ui/settings';
 import type { Traits } from '../../src/sim/traits';
@@ -26,7 +26,7 @@ import type { Traits } from '../../src/sim/traits';
  * @param y - Down.
  * @returns Its mean of red, green and blue.
  */
-function shadeAt(t: GroundTexels, x: number, y: number): number {
+function shadeAt(t: FloorTexels, x: number, y: number): number {
   const i = (y * t.size + x) * 4;
   return (t.albedo[i] + t.albedo[i + 1] + t.albedo[i + 2]) / 3;
 }
@@ -38,7 +38,7 @@ function shadeAt(t: GroundTexels, x: number, y: number): number {
  * @param t - The tile.
  * @returns It wraps.
  */
-function wraps(t: GroundTexels): boolean {
+function wraps(t: FloorTexels): boolean {
   const n = t.size;
   let inside = 0;
   let seam = 0;
@@ -61,26 +61,34 @@ function offBehind(x: number, z: number): number {
 }
 
 describe("the breeder's set", () => {
-  it('a body is shown in its own habitat: water, air, or ground for the rest', () => {
-    type Body = Pick<Traits, 'habitat' | 'locomotion'>;
-    const body = (
+  it('a walker of the land is shown in the forest, every other body by the lake', () => {
+    type Body = Pick<Traits, 'habitat' | 'locomotion' | 'flies' | 'glides'>;
+    const at = (
       habitat: Body['habitat'],
       locomotion: Body['locomotion'],
-      flies: boolean,
-    ): string => setOf({ habitat, locomotion, flies });
-    expect(body('water', 'drift', false)).toBe('water');
-    expect(body('amphibious', 'swim', false)).toBe('water');
-    expect(body('land', 'walk', true)).toBe('air');
-    expect(body('land', 'walk', false)).toBe('ground');
-    expect(body('amphibious', 'walk', false)).toBe('ground');
+      flies = false,
+      glides = false,
+    ): string => {
+      const p = placeOf({ habitat, locomotion, flies, glides });
+      return p.wades ? `${p.scene}, wading` : p.scene;
+    };
+    expect(at('land', 'walk')).toBe('forest');
+    expect(at('land', 'slither')).toBe('forest');
+    expect(at('land', 'walk', true)).toBe('meadow');
+    expect(at('land', 'walk', false, true)).toBe('meadow');
+    expect(at('amphibious', 'walk')).toBe('meadow');
+    expect(at('amphibious', 'slither')).toBe('meadow');
+    expect(at('water', 'drift')).toBe('meadow, wading');
+    expect(at('amphibious', 'swim')).toBe('meadow, wading');
     // (a swimmer that could also fly is shown in the water, where it lives)
-    expect(body('water', 'swim', true)).toBe('water');
+    expect(at('water', 'swim', true)).toBe('meadow, wading');
     expect(swims({ habitat: 'land', locomotion: 'walk' })).toBe(false);
   });
 
-  it('every floored look hazes before it is whole, round a pool of light', () => {
-    const floored = [...Object.values(SET_LOOKS), SCENE_LOOKS.forest, SCENE_LOOKS.meadow];
-    for (const look of floored) {
+  it('every look hazes before it is whole, round a pool of light', () => {
+    expect([...STAGE_SCENES].sort()).toEqual(['forest', 'meadow']);
+    for (const scene of STAGE_SCENES) {
+      const look = SCENE_LOOKS[scene];
       expect(look.haze.near).toBeLessThan(look.haze.far);
       expect(look.ground.inner).toBeLessThan(look.ground.outer);
       expect(look.ground.dim).toBeGreaterThan(0);
@@ -90,38 +98,6 @@ describe("the breeder's set", () => {
       expect(look.rim.dir[2]).toBeLessThan(0);
       expect(look.camera.distance).toBeGreaterThan(1);
     }
-  });
-
-  it('the plain scene is the lights alone: no glow, no specks, no vignette', () => {
-    const plain = SCENE_LOOKS.plain;
-    expect(plain.bloom.strength).toBe(0);
-    expect(plain.motes.count).toBe(0);
-    expect(plain.vignette).toBe(0);
-    expect(plain.key.dir[2]).toBeGreaterThan(0);
-    expect(plain.rim.dir[2]).toBeLessThan(0);
-  });
-
-  it('every scene is offered; the desert goes by habitat, the rest look alike', () => {
-    expect([...STAGE_SCENES].sort()).toEqual(['desert', 'forest', 'meadow', 'plain']);
-    expect(lookOf('desert', 'water')).toBe(SET_LOOKS.water);
-    expect(lookOf('desert', 'ground')).toBe(SET_LOOKS.ground);
-    for (const set of ['ground', 'water', 'air'] as const) {
-      expect(lookOf('forest', set)).toBe(SCENE_LOOKS.forest);
-      expect(lookOf('meadow', set)).toBe(SCENE_LOOKS.meadow);
-      expect(lookOf('plain', set)).toBe(SCENE_LOOKS.plain);
-    }
-  });
-
-  it("the ground's tile is the same for the same seed, and wraps: its edges meet", () => {
-    const a = groundTexels(64, 7);
-    const b = groundTexels(64, 7);
-    expect(a.albedo).toEqual(b.albedo);
-    expect(a.normal).toEqual(b.normal);
-    expect(groundTexels(64, 8).albedo).not.toEqual(a.albedo);
-    expect(wraps(a)).toBe(true);
-    // every normal points up out of the ground
-    for (let i = 0; i < a.size * a.size; i++)
-      expect(a.normal[i * 4 + 2]).toBeGreaterThan(128);
   });
 
   it('the forest and meadow floors repeat by seed, wrap, and are mostly green', () => {
@@ -151,24 +127,6 @@ describe("the breeder's set", () => {
     for (let i = 0; i < 64 * 64; i++) expect(meadow.albedo[i * 4 + 3]).toBe(255);
   });
 
-  it('no stone stands in front of the camera, near the creature, or on another', () => {
-    const clear = 2.4;
-    const stones = stonesOf(11, clear);
-    expect(stones.length).toBeGreaterThanOrEqual(10);
-    for (const s of stones) {
-      expect(Math.hypot(s.x, s.z)).toBeGreaterThanOrEqual(clear);
-      // within ±125° of straight behind (−Z): none in the quarter in front of the camera
-      expect(offBehind(s.x, s.z)).toBeLessThanOrEqual(2.19);
-    }
-    for (let i = 0; i < stones.length; i++)
-      for (let j = i + 1; j < stones.length; j++) {
-        const a = stones[i];
-        const b = stones[j];
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(a.r + b.r);
-      }
-    expect(stonesOf(11, clear)).toEqual(stones);
-  });
-
   it("no trunk or fern stands in front of the camera or in the creature's way", () => {
     const trunks = trunksOf(23, 2.4);
     expect(trunks.length).toBeGreaterThanOrEqual(20);
@@ -196,6 +154,25 @@ describe("the breeder's set", () => {
     for (let x = -8; x <= 8; x += 0.25) {
       expect(shoreZ(x)).toBeLessThan(-1.8);
       expect(farShoreZ(x)).toBeLessThan(shoreZ(x) - 6);
+    }
+  });
+
+  it('a swimmer rests in the lake, its bed below it, the shore out of its reach', () => {
+    // a body 1 across, its underside at 0, of every height it may have
+    for (const height of [0.2, 0.5, 1]) {
+      const floor = wadingFloor(0, height, 1);
+      // the water lies over its underside, but not over most of it
+      expect(floor + LAKE_LEVEL).toBeGreaterThan(0);
+      expect(floor + LAKE_LEVEL).toBeLessThan(height * 0.25);
+      // (the lake's bed falls over the 0.55 past the shore, as stageShaders.ts has it)
+      const bedAt = (x: number, z: number): number => {
+        const k = Math.min(1, Math.max(0, (shoreZ(x, WADING_SHORE) - z) / 0.55));
+        return floor - LAKE_DEPTH * k * k * (3 - 2 * k);
+      };
+      // below its underside over its footprint, however the set turns
+      for (let x = -0.5; x <= 0.5; x += 0.05)
+        for (let z = -0.5; z <= 0.5; z += 0.05)
+          if (Math.hypot(x, z) <= 0.5) expect(bedAt(x, z)).toBeLessThan(0);
     }
   });
 
