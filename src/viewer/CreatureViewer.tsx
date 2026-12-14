@@ -1,6 +1,9 @@
 /**
- * The 3D viewport: the current creature, explicitly centered and framed, lit studio-style,
- * with an orbit camera that slowly auto-rotates (DESIGN §7).
+ * The 3D viewport: the current creature, explicitly centered and framed, with an orbit
+ * camera that slowly auto-rotates (DESIGN §7). On the breeder it is shown where it would
+ * live, on a forest floor or by a lake (StageSet), under the set's lights and through its
+ * post-processing (StagePost); the main menu's backdrop is lit studio-style on a clear
+ * canvas.
  *
  * Centering is deterministic: the creature grows from the origin at its *back* (extending +Z,
  * with a tail behind and legs below), so its bounding-box centre is far from the origin. We offset
@@ -15,7 +18,16 @@
  * the browser is known to draw without a graphics card, or in safe mode, it is a picture from the
  * start and nothing is measured.
  */
-import { type ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { PerspectiveCamera } from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
@@ -24,6 +36,16 @@ import { DrawnWhole, KeepPrograms, WarmShaders } from './programs';
 import { FramePace, type PaceVerdict } from './FramePace';
 import { PACE, type Pace, type StageStatus } from './pace';
 import { clearingOf, lensFor, type StageRect } from './clearing';
+import { StageSet } from './StageSet';
+import { StagePost } from './StagePost';
+import {
+  SCENE_LOOKS,
+  STAGE_SCENES,
+  placeOf,
+  swims,
+  type StagePlace,
+  type StageScene,
+} from './stageLook';
 
 // Dev/headless: a URL `view` param picks a canonical camera angle for reproducible face shots.
 // The creature faces +Z, so 'front' looks back along +Z at the head; 'side' from +X. `head=1`
@@ -41,6 +63,16 @@ function devHead(): boolean {
 // menu's ?menu=1&forcestage=1, which mounts its backdrop there), to see what the frame pacing makes of it.
 const DEV_MEASURE = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('forcestage') === '1';
 
+/**
+ * Dev builds take `?stageset=forest|meadow` to show every creature in one scene, to
+ * compare them; otherwise each is shown where it would live (stageLook.ts `placeOf`).
+ */
+const SCENE_OVERRIDE: StageScene | null = ((): StageScene | null => {
+  if (!import.meta.env.DEV || typeof location === 'undefined') return null;
+  const v = new URLSearchParams(location.search).get('stageset');
+  return STAGE_SCENES.find((s) => s === v) ?? null;
+})();
+
 // Dev/headless: ?failstage=1 makes this viewport fail to draw, to see what the screens around it do.
 const DEV_FAIL = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('failstage') === '1';
 
@@ -53,7 +85,15 @@ interface Focus {
  * Re-frame the camera (distance + clip planes) whenever the creature's size changes, and keep the
  * orbit target pinned at the origin — so a tiny critter and a long serpent are both well-framed.
  */
-function Framer({ size, focus }: { size: number; focus: Focus | null }) {
+function Framer({
+  size,
+  focus,
+  view: set,
+}: {
+  size: number;
+  focus: Focus | null;
+  view: { elevation: number; distance: number } | null;
+}) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as { target: { set: (x: number, y: number, z: number) => void }; update: () => void } | null;
   useEffect(() => {
@@ -63,10 +103,20 @@ function Framer({ size, focus }: { size: number; focus: Focus | null }) {
     const [tx, ty, tz] = head ? focus.pt : [0, 0, 0];
     // head distance must clear the whole body (a small face on a fluffy body would otherwise clip
     // the camera inside the fur), so floor it at a fraction of the body size
-    const d = head ? Math.max(focus.r * 4.0, size * 0.85) : size * 1.65;
+    const far = set && view === 'default' ? set.distance : 1.65;
+    const d = head ? Math.max(focus.r * 4.0, size * 0.85) : size * far;
     if (view === 'front') camera.position.set(tx + d * 0.2, ty + d * 0.3, tz + d * 0.95);
     else if (view === 'side') camera.position.set(tx + d * 1.0, ty + d * 0.28, tz + d * 0.16);
-    else camera.position.set(tx + d * 0.52, ty + d * 0.42, tz + d * 0.78);
+    else if (set && !head && view === 'default') {
+      // (a set's own view: lower, and nearer, so the creature stands large against its
+      // horizon)
+      const level = Math.cos(set.elevation);
+      camera.position.set(
+        d * Math.sin(BEARING) * level,
+        d * Math.sin(set.elevation),
+        d * Math.cos(BEARING) * level,
+      );
+    } else camera.position.set(tx + d * 0.52, ty + d * 0.42, tz + d * 0.78);
     (camera as { near: number; far: number }).near = Math.max(0.02, size * 0.01);
     (camera as { near: number; far: number }).far = size * 30;
     camera.updateProjectionMatrix();
@@ -74,9 +124,12 @@ function Framer({ size, focus }: { size: number; focus: Focus | null }) {
       controls.target.set(tx, ty, tz);
       controls.update();
     }
-  }, [size, camera, controls, focus]);
+  }, [size, camera, controls, focus, set]);
   return null;
 }
+
+/** the camera's bearing at the start, from the creature's front (+Z) to its right (+X) */
+const BEARING = Math.atan2(0.52, 0.78);
 
 /**
  * Frames the creature in the part of the stage its cards leave open (clearing.ts): the camera's
@@ -84,7 +137,13 @@ function Framer({ size, focus }: { size: number; focus: Focus | null }) {
  * again whenever the stage or a card changes size, or a card comes or goes. The orbit still turns
  * about the creature's middle.
  */
-function Lens({ covers }: { covers: readonly (HTMLElement | null)[] }): null {
+function Lens({
+  covers,
+  onClearing,
+}: {
+  covers: readonly (HTMLElement | null)[];
+  onClearing?: (clearing: StageRect) => void;
+}): null {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
@@ -98,9 +157,11 @@ function Lens({ covers }: { covers: readonly (HTMLElement | null)[] }): null {
         const r = el.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) rects.push({ x: r.left - stage.left, y: r.top - stage.top, w: r.width, h: r.height });
       }
-      const lens = lensFor(width, height, clearingOf(width, height, rects));
+      const clearing = clearingOf(width, height, rects);
+      const lens = lensFor(width, height, clearing);
       if (lens) camera.setViewOffset(lens.fullWidth, lens.fullHeight, lens.x, lens.y, lens.width, lens.height);
       else camera.clearViewOffset();
+      onClearing?.(clearing);
       invalidate();
     };
     fit();
@@ -110,7 +171,7 @@ function Lens({ covers }: { covers: readonly (HTMLElement | null)[] }): null {
       watch.disconnect();
       camera.clearViewOffset();
     };
-  }, [camera, canvas, invalidate, width, height, covers]);
+  }, [camera, canvas, invalidate, width, height, covers, onClearing]);
   return null;
 }
 import type { Phenotype } from '../engine/grow';
@@ -214,9 +275,36 @@ export function CreatureViewer({
     },
     [backdrop],
   );
+  // the breeder's set, from where the creature would live, and how much post-processing
+  // the graphics allow
+  const place = useMemo((): StagePlace => {
+    const own = placeOf(traitsOf(phenotype));
+    const scene = SCENE_OVERRIDE ?? own.scene;
+    return { scene, wades: own.wades && scene === 'meadow' };
+  }, [phenotype]);
+  const look = SCENE_LOOKS[place.scene];
+  const post = backdrop ? 'off' : quality.stagePost;
+  const [postReady, setPostReady] = useState(false);
+  // (shown once the creature's shaders are built, and the post-processing's with them)
+  const ready = warm && (post === 'off' || postReady);
+  // the vignette centred on the part of the stage the creature stands in (clearing.ts)
+  const vignette = useRef<HTMLDivElement>(null);
+  const onClearing = useCallback((c: StageRect) => {
+    const el = vignette.current;
+    if (!el) return;
+    el.style.setProperty('--vx', `${c.x + c.w / 2}px`);
+    el.style.setProperty('--vy', `${c.y + c.h / 2}px`);
+    el.style.setProperty('--vw', `${c.w * 0.72}px`);
+    el.style.setProperty('--vh', `${c.h * 0.8}px`);
+  }, []);
   // what the stage is doing, for the loading screen
   const stageKey = JSON.stringify(quality);
-  const step: StageStatus['step'] = !warm || !shown || !whole ? 'shaders' : measured && (pace === 'probing' || verdictFor !== stageKey) ? 'measuring' : 'ready';
+  const step: StageStatus['step'] =
+    !ready || !shown || !whole
+      ? 'shaders'
+      : measured && (pace === 'probing' || verdictFor !== stageKey)
+        ? 'measuring'
+        : 'ready';
   const status = useMemo<StageStatus>(() => ({ step, still: pace === 'still', lowered }), [step, pace, lowered]);
   const told = useRef(onStatus);
   told.current = onStatus;
@@ -253,12 +341,18 @@ export function CreatureViewer({
   }, [phenotype, skinMode, motion, pace]);
 
   // explicit framing from the creature's bounds
-  const { center, size, groundY } = useMemo(() => {
+  const { center, size, groundY, height, footprint } = useMemo(() => {
     const { min, max } = phenotype.bounds;
     const c: [number, number, number] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
     const s = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 0.6);
-    return { center: c, size: s, groundY: -(max[1] - min[1]) / 2 - 0.04 };
-  }, [phenotype]);
+    // (on a set the ground is where its feet are; the backdrop's shadow lies a little
+    // below them)
+    const drop = backdrop ? 0.04 : s * 0.004;
+    const height = max[1] - min[1];
+    const footprint = [max[0] - min[0], max[2] - min[2]] as const;
+    return { center: c, size: s, groundY: -height / 2 - drop, height, footprint };
+  }, [phenotype, backdrop]);
+
 
   // Dev/headless: the face centroid (eye/mouth nodes) in centered space, for the head-focus camera.
   const faceFocus = useMemo<Focus | null>(() => {
@@ -287,7 +381,7 @@ export function CreatureViewer({
     <>
       <Canvas
         key="creature-canvas"
-        frameloop={!warm ? 'never' : hold ? 'demand' : 'always'}
+        frameloop={!ready ? 'never' : hold ? 'demand' : 'always'}
         gl={{ preserveDrawingBuffer: import.meta.env.DEV }}
         shadows={quality.shadows}
         dpr={dprOf(quality, 2)}
@@ -298,7 +392,9 @@ export function CreatureViewer({
         {/* (a long wait: where the browser compiles off the page's thread the menu stays usable
             meanwhile, and drawing any sooner would make the page wait for the compiler instead) */}
         {!warm && <WarmShaders onReady={() => setWarm(true)} timeoutMs={20000} patient />}
-        {measured && <FramePace pace={pace} idle={idle || !warm} stage={stageKey} onPace={onPace} />}
+        {measured && (
+          <FramePace pace={pace} idle={idle || !ready} stage={stageKey} onPace={onPace} />
+        )}
         {!shown && (
           <FirstFrame
             onDrawn={() => {
@@ -308,26 +404,64 @@ export function CreatureViewer({
           />
         )}
         {moving && pace === 'still' && !idle && <StepFrames />}
-        {/* (the menu's backdrop is drawn on a clear canvas: the menu's own sea-blue shows through it) */}
-        {!backdrop && <color attach="background" args={['#0d2338']} />}
-        <hemisphereLight args={['#cfe0ff', '#2a2620', 0.55]} />
-        <ambientLight intensity={0.22} />
-        <directionalLight
-          position={[size * 1.2, size * 1.8, size * 1.0]}
-          intensity={1.15}
-          castShadow={quality.shadows}
-          shadow-mapSize={[1024, 1024]}
-          shadow-bias={-0.0004}
-        />
-        <directionalLight position={[-size * 1.0, size * 0.6, -size * 0.8]} intensity={0.35} color="#a7c0ff" />
-        <StudioEnvironment />
+        {backdrop ? (
+          // (the menu's backdrop is drawn on a clear canvas, under the studio's lights:
+          // the menu's own sea-blue shows through it)
+          <>
+            <hemisphereLight args={['#cfe0ff', '#2a2620', 0.55]} />
+            <ambientLight intensity={0.22} />
+            <directionalLight
+              position={[size * 1.2, size * 1.8, size * 1.0]}
+              intensity={1.15}
+              castShadow={quality.shadows}
+              shadow-mapSize={[1024, 1024]}
+              shadow-bias={-0.0004}
+            />
+            <directionalLight
+              position={[-size * 1.0, size * 0.6, -size * 0.8]}
+              intensity={0.35}
+              color="#a7c0ff"
+            />
+            <StudioEnvironment />
+          </>
+        ) : (
+          <StageSet
+            scene={place.scene}
+            look={look}
+            wades={place.wades}
+            size={size}
+            groundY={groundY}
+            height={height}
+            footprint={footprint}
+            shadows={quality.shadows}
+            blob={quality.contactShadow === 0}
+          />
+        )}
+        {post !== 'off' && (
+          <StagePost
+            key={post}
+            level={post}
+            look={look}
+            size={size}
+            onReady={setPostReady}
+          />
+        )}
 
         {/* centre the creature at the origin so the auto-rotate orbits its middle, not its tail */}
         <group position={[-center[0], -center[1], -center[2]]}>
           <IdleCreature phenotype={phenotype} skinMode={skinMode} motion={motion} alive={alive} best={quality.heroSkin} fur={backdrop && !lush ? 0 : quality.furShells} />
         </group>
-        {quality.contactShadow > 0 && (
-          <ContactShadows key={quality.contactShadow} position={[0, groundY, 0]} scale={size * 2.4} blur={2.2} opacity={0.5} far={size} resolution={quality.contactShadow} />
+        {/* (none for a swimmer in the shallows: it would lie on the water) */}
+        {quality.contactShadow > 0 && (backdrop || !place.wades) && (
+          <ContactShadows
+            key={quality.contactShadow}
+            position={[0, groundY + (backdrop ? 0 : size * 0.002), 0]}
+            scale={size * 2.4}
+            blur={2.2}
+            opacity={backdrop ? 0.5 : 0.62}
+            far={size}
+            resolution={quality.contactShadow}
+          />
         )}
 
         <OrbitControls
@@ -341,10 +475,19 @@ export function CreatureViewer({
           enablePan={false}
           minDistance={size * 0.7}
           maxDistance={size * 7}
+          // (on a set, never below its ground)
+          maxPolarAngle={backdrop ? Math.PI : Math.PI / 2 - 0.04}
         />
-        <Framer size={size} focus={faceFocus} />
-        {covers && covers.length > 0 && <Lens covers={covers} />}
+        <Framer size={size} focus={faceFocus} view={backdrop ? null : look.camera} />
+        {covers && covers.length > 0 && <Lens covers={covers} onClearing={onClearing} />}
       </Canvas>
+      {!backdrop && (
+        <div
+          ref={vignette}
+          className="stage-vignette"
+          style={{ '--edge': look.vignette } as CSSProperties}
+        />
+      )}
       {says === 'wait' && <p className="stage-says">Preparing…</p>}
       {says === 'still' && <p className="stage-says">Drawing is slow on this machine, so the creature holds still. Drag to turn it.</p>}
     </>
@@ -397,7 +540,7 @@ function StepFrames(): null {
  * @param t - The body's traits.
  */
 export function swimsOnStage(t: Traits): boolean {
-  return t.habitat === 'water' || t.locomotion === 'swim';
+  return swims(t);
 }
 
 /** a walk on the stage, as a share of its cruising speed (the run is its sprint) */

@@ -2369,6 +2369,14 @@ deep, but hard to read and without a pull onward. In order:
 - [ ] **F1 — The breeder's stage.** A set from the creature's habitat instead of the void; main and rim
   light, bloom, crease shading, a grade and a vignette; the creature fills the frame and the panels move into
   one rail. Holds on a built-in GPU.
+  - **The set** (`src/viewer/stageLook.ts`, `StageSet.tsx`, `StageScenery.tsx`): each creature
+    is shown where it would live. A walker of the land that neither flies nor glides stands
+    on a forest floor in daylight; every other body is shown by a lake in the morning,
+    fliers and shore-dwellers on its grass, swimmers resting in its shallows. Main and rim
+    light, a lower and nearer camera, bloom from Medium, crease shading at High, a grade and
+    a vignette. On a Radeon 610M at Low every scene holds 60 frames a second, at 4–11 ms of
+    GPU time a frame by creature, and each scene's own shaders build in under 0.1 s.
+  - Still open: the panels moving into one rail.
 - [ ] **F2 — A floor for bodies.** Each body plan keeps its proportions (a bird keeps a neck; a torso keeps
   its length to its depth), so mutation cannot make an egg on legs. Changes growth: the valley fingerprint is
   rebaselined once, and the 4,000-genome fuzz stays green.
