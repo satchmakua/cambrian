@@ -2395,3 +2395,109 @@ deep, but hard to read and without a pull onward. In order:
 - [ ] **F5 — Things to come back for.** Surveys (wild specimens brought home from a planet's biomes,
   stranger from harsher ones), weekly seeded shows (a race, a swim, a glide; ribbons; a result code), and
   daily tasks fed by discoveries.
+
+## Phase 9 — A game people come back to
+
+Phase 8 finishes how Cambrian looks. This phase is about play: a new player should know at
+every moment what they can do next, what they earned and why, and should see evolution
+happen within one sitting. The order below is the order to build in: the first three fix
+what a new player trips on, the next two make evolution something to watch, and the last
+four widen the worlds.
+
+- [ ] **P1 — Your creature, into the world.** The breeder's creature goes into a world by
+  itself only when the world is first populated (`populate` in `world/worldStore.ts`).
+  After that it takes the World toolbar's "your creature…" button (`WorldView.tsx`), which
+  nothing in the breeder points to, so a newly bred creature seems not to reach the world
+  at all.
+  - A **Release** button on the breeder's card: it opens the World with the release armed,
+    asks how many go in (a pair up to a small herd), and puts them where the player clicks
+    or, by default, where its kind can live.
+  - The world opens on the released creatures, the camera following one, and they carry a
+    marker ("your line") that their descendants keep.
+  - A **Your lines** list in the world: every line the player released, how many live, how
+    far each has drifted, and a button to fly to it. A line that dies out, splits or is
+    renamed raises a moment.
+  - Test: breed, release into a saved world, and find the creature in under 5 s; its young
+    carry the marker; the line shows in the list after a fast pass.
+- [ ] **P2 — Stats you can read.** Every creature already has numbers underneath (`Traits`
+  in `sim/traits.ts`: speed, sprint, airspeed, vision, attack, defense, health, energy,
+  metabolism, lifespan, litter size, diet and habitat). Show them.
+  - A **stat sheet** on the breeder's card, the creature card and the species card: speed,
+    sprint, swim, flight, sight, strength (attack), toughness (defense and health),
+    stamina (energy against metabolism), lifespan and litter. Each is a bar against the
+    range of the whole menagerie, with the plain number beside it.
+  - In the breeder's litter, each thumbnail shows its biggest gain and loss against the
+    parent ("+18% speed, −9% sight"), so a choice is a choice about stats as well as
+    looks.
+  - The directed-evolution panel names the stat each pressure pushes.
+  - Stats are read from the body alone, like the grade: nothing new is stored in a save.
+- [ ] **P3 — Insight made plain, and goals on screen.** Insight is earned from
+  discoveries, but nothing on screen says so before the first one lands.
+  - A **Goals** card in the world, always one click away: three open goals at a time, each
+    with its reward in insight ("A species that swims and walks · 2 insight"), drawn from
+    the discoveries not yet made, the scenarios and the bestiary's checklist. A finished
+    goal pays out with a banner that says what earned it, and a new one takes its place.
+  - An **insight bar** in the top bar: what there is to spend, and the next unlock it is
+    saving toward.
+  - The guided first game (G5) teaches the loop once more at its end: earn insight, spend
+    it, and here is what it bought.
+  - Every unlock says, while locked, what it does and what it costs.
+- [ ] **P4 — Evolution you can watch in one sitting.** At 48×, fifteen minutes rarely
+  shows a new species.
+  - Faster speeds: 100× and 250×, using the coarse step fast passes already use
+    (`sim/fastForward.ts`), where the sim worker keeps up; the speed control says when the
+    machine cannot.
+  - A **pace** chosen when a world is made: Natural (as now) or Quick (shorter lives,
+    earlier breeding and a higher mutation rate), so a Quick world splits species within
+    minutes. Measure first: species splits and renames per 15 real minutes at each speed
+    and pace, on three seeds, with a script like `scripts/fast-report.ts`.
+  - A **time-lapse** for a species: its form at intervals from founder to now, as a strip
+    of portraits on the species card and as a short morph clip (the share card's clip
+    machinery).
+- [ ] **P5 — A world that keeps living.** Close the tab, come back tomorrow, and find out
+  what happened.
+  - On opening a saved world, the page reads how long it was closed and runs that many
+    days as a fast pass in the worker (one real hour is ten days, at most one year a
+    visit), with the pass card showing progress.
+  - A **While you were away** digest after it: the moments of the pass (splits, new names,
+    extinctions, discoveries), the player's lines, and the biggest change in form, each
+    with a button to fly there.
+  - The clock is read by the page only. The sim is given a number of days and stays a pure
+    function of the save and that number; the elapsed time is saved, so a reload does not
+    run it twice.
+  - A setting turns it off, for a world kept as it was left.
+- [ ] **P6 — Biomes that look like places.** A planet already has thirteen kinds of ground
+  (meadow, wood, sand, rock, shallow and deep water, marsh, savanna, jungle, taiga,
+  tundra, desert, ice), but they differ mainly in colour, so a planet reads as one meadow.
+  - Each kind of ground gets its own look: forest (trunks, canopy, leaf litter), jungle
+    (dense and dark), taiga (conifers, needles), tundra (low scrub, frost), ice
+    (snowfields and blue glare), desert (dunes, rock, heat shimmer), marsh (reeds,
+    standing water, mist), savanna (tall grass, lone trees).
+  - Two new kinds: **volcanic** (black rock, ash, glowing lava, smoke) and **alien** (a
+    world's own palette of plants that glow, coil or crystallize, drawn from its seed).
+  - The breeder's stage sets (F1) follow the same kinds, so a creature bred for the ice is
+    shown on the ice.
+  - Holds 60 fps on the Radeon at Low; plants stay instanced and are picked for the frame
+    (`pickPlants`).
+- [ ] **P7 — Valleys of every kind.** A valley game is a meadow today. New game offers a
+  valley's kind: meadow, forest, snow, swamp, desert, volcanic or alien, each its own
+  ground, plants, sky and sound, and its own starter cast suited to it.
+- [ ] **P8 — Heat and cold that matter.** Today cold only slows the cold-blooded
+  (`sim/motion.ts`). Give every place a temperature and every body a way of coping:
+  - Each cell has a temperature (climate, season, day and night, and the levers).
+  - Each body has a heat budget from its size (big bodies keep heat), covering (fur and
+    feathers keep it in, bare skin and big ears let it out), warm or cold blood and water.
+  - Out of its comfort a body burns more food, slows, and at the extremes dies; lava and
+    open ice are deadly to the unsuited.
+  - So selection breeds thick fur on the tundra and lean bare bodies in the desert. The
+    stat sheet (P2) shows each creature's comfort range.
+  - Changes the sim on purpose: the valley fingerprint is rebaselined once, and a switch
+    (like `TEMPER.on`) that, when off, matches the old hashes.
+- [ ] **P9 — Alien worlds and locked planets.** More choices in the planet designer, each
+  one shaping the climate the creatures live under:
+  - **Tidally locked:** one face always to the sun. A scorching day side, a frozen night
+    side, and a habitable ring along the line between them; no day and night, and the sun
+    fixed in the sky. Needs P8.
+  - Axial tilt (how hard the seasons swing), day length, the star's colour and warmth, and
+    an atmosphere's thickness.
+  - Alien presets that combine them with the alien and volcanic ground of P6.
