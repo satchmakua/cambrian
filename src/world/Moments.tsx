@@ -86,9 +86,10 @@ export function useLiveMoments(time: number | undefined, epoch: number): { momen
     const fresh = momentsSince(m, w);
     if (!on || ui.photo || fresh.length === 0) return;
     queue.current.push(...fresh);
-    // (too many at once: the oldest splits and new names go first; a discovery is never dropped)
+    // (too many at once: the oldest splits and new names go first; a discovery is never dropped, nor news of
+    // the player's own)
     while (queue.current.length > QUEUE_MOST) {
-      const k = queue.current.findIndex((x) => x.kind !== 'discovery');
+      const k = queue.current.findIndex((x) => x.kind !== 'discovery' && !x.yours);
       queue.current.splice(k < 0 ? 0 : k, 1);
     }
     if (!showing.current) next();
@@ -172,7 +173,7 @@ export function MomentCard({ m, extra, onSee, onClose }: { m: Moment; extra?: st
     <div className={`moment moment-${m.kind}`} key={m.key}>
       {m.frames.length > 0 && <Morph frames={m.frames} lost={m.kind === 'lost'} />}
       <div className="moment-text">
-        <b>{KIND_WORD[m.kind]}</b> <span className="moment-when">{whenWords(m.t)}</span>
+        <b>{KIND_WORD[m.kind]}</b> {m.yours && <span className="moment-yours"><Icon name="starred" /> your line</span>} <span className="moment-when">{whenWords(m.t)}</span>
         <h4>{m.title}</h4>
         <p>{m.text.charAt(0).toUpperCase() + m.text.slice(1)}.</p>
         {extra && <small>{extra}</small>}
@@ -220,7 +221,7 @@ export function ChronicleMoments({ moments, onSee }: { moments: readonly Moment[
       <div className={`moment moment-${m.kind} in-chronicle`} key={m.key}>
         {m.frames.length > 0 && <Morph frames={m.frames} step={Math.max(260, Math.floor((REPLAY_EACH - 500) / Math.max(1, m.frames.length)))} lost={m.kind === 'lost'} />}
         <div className="moment-text">
-          <b>{KIND_WORD[m.kind]}</b> <span className="moment-when">{whenWords(m.t)}</span>
+          <b>{KIND_WORD[m.kind]}</b> {m.yours && <span className="moment-yours"><Icon name="starred" /> your line</span>} <span className="moment-when">{whenWords(m.t)}</span>
           <h4>{m.title}</h4>
           <p>{m.text.charAt(0).toUpperCase() + m.text.slice(1)}.</p>
           {m.species >= 0 && m.kind !== 'lost' && <button className="link" onClick={() => onSee(m.species)}>its record</button>}

@@ -12,6 +12,7 @@
  */
 import { speciesById, type FilmFrame, type Species, type World } from './model';
 import { discoveryById } from './discoveries';
+import { lineRoots } from './lines';
 
 /** A kind of moment: a split, a new name, a discovery, or the end of a line. */
 export type MomentKind = 'split' | 'renamed' | 'discovery' | 'lost';
@@ -31,6 +32,8 @@ export interface Moment {
   text: string;
   /** the bodies to show it by, the ancestor's first (none, for a discovery no species made) */
   frames: FilmFrame[];
+  /** it is of one of the player's own lines (lines.ts) */
+  yours: boolean;
 }
 
 /** What a mark holds of the world: when it was taken, and the species it held then (and which were gone). */
@@ -158,7 +161,8 @@ const ORDER: Record<MomentKind, number> = { renamed: 0, split: 1, discovery: 2, 
  *   - a new name: …founded since as what its whole line became;
  *   - a discovery made since;
  *   - the last of a line: a species that has died out since (not taken a new name), none of whose
- *     descendants lives — one that arose here, or any in a world closed to the stocks that wander in.
+ *     descendants lives — one that arose here, one of the player's, or any in a world closed to the stocks
+ *     that wander in.
  *
  * @param mark - The mark.
  * @param w - The world.
@@ -166,9 +170,10 @@ const ORDER: Record<MomentKind, number> = { renamed: 0, split: 1, discovery: 2, 
  */
 export function momentsSince(mark: Mark, w: World): Moment[] {
   const known = new Map(mark.species.map((s) => [s.id, s]));
+  const mine = lineRoots(w);
   const out: Moment[] = [];
   const add = (kind: MomentKind, t: number, sp: Species | undefined, title: string, text: string, key: string) =>
-    out.push({ key, kind, t, species: sp?.id ?? -1, title, text, frames: sp ? framesFor(w, kind, sp) : [] });
+    out.push({ key, kind, t, species: sp?.id ?? -1, title, text, frames: sp ? framesFor(w, kind, sp) : [], yours: sp !== undefined && mine.has(sp.id) });
   for (const sp of w.species) {
     if (known.has(sp.id) || sp.parent === null || sp.bred) continue;
     const p = speciesById(w, sp.parent);
@@ -186,9 +191,12 @@ export function momentsSince(mark: Mark, w: World): Moment[] {
   for (const sp of w.species) {
     if (sp.extinctAt === null || sp.evolvedInto !== null || sp.extinctAt <= mark.time || lineLives(w, sp)) continue;
     // (a founding stock lost from an open world wanders back in from the wider country: species.ts's
-    // immigrate. Only a line that arose here, or one in a world closed to them, ends when it dies out)
-    if (sp.parent === null && w.god.immigration) continue;
-    add('lost', sp.extinctAt, sp, 'The end of a line', `the last ${sp.name} has died, and its line with it`, `lost:${sp.id}:${sp.extinctAt}`);
+    // immigrate. Only a line that arose here, or one in a world closed to them, ends when it dies out. The
+    // player is told of their own all the same: that the last of it has died, and not that it is over)
+    const strays = sp.parent === null && w.god.immigration;
+    if (strays && !mine.has(sp.id)) continue;
+    if (strays) add('lost', sp.extinctAt, sp, 'The last of a line', `the last ${sp.name} here has died; others of its kind may yet wander in`, `lost:${sp.id}:${sp.extinctAt}`);
+    else add('lost', sp.extinctAt, sp, 'The end of a line', `the last ${sp.name} has died, and its line with it`, `lost:${sp.id}:${sp.extinctAt}`);
   }
   return out.sort((a, b) => a.t - b.t || ORDER[a.kind] - ORDER[b.kind]);
 }

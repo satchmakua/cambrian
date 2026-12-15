@@ -6,11 +6,11 @@
  * sun and sky follow the sim's day/night cycle — dawn, a high noon, a warm dusk, a blue night with
  * stars and a moon-light — and the shadow camera tracks the view so shadows stay crisp anywhere.
  */
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Sky, Stars } from '@react-three/drei';
 import * as THREE from 'three';
-import { dayPhase, growthOf, dryNow, type World, leverSnow } from '../sim/world';
+import { dayPhase, growthOf, dryNow, type Creature, type World, leverSnow } from '../sim/world';
 import { SOUND } from './audio';
 import { heightAt, inBounds, WATER_LEVEL, type Terrain } from '../sim/terrain';
 import { PAN_KEYS, keysToAxes, panDelta } from './keyPan';
@@ -23,6 +23,7 @@ import { Precipitation, WEATHER_LOOK, setPrecipDaylight, updateWeatherLook } fro
 import { LOOKED } from './precip';
 import { heardAt, listen, makeEar } from './soundscape';
 import { Director } from './Director';
+import { LineMarks, STAR_OVER } from './LineMarks';
 import { Actor, Carcass, castBody, useSkinScheduler } from './Actors';
 import { admit, type Near } from './admit';
 import { getWorld, useWorldUi, worldVersion, worldSceneLive } from './worldStore';
@@ -608,7 +609,7 @@ function GroundPicker({ world }: { world: World }) {
       const at = groundHit(world.terrain, ray.ray);
       if (!at) return;
       const ui = useWorldUi.getState();
-      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root);
+      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root, true);
       else {
         // (carried: set down at the click, and the placing is done)
         const c = world.creatures.find((x) => x.id === placing.id);
@@ -624,6 +625,18 @@ function GroundPicker({ world }: { world: World }) {
     };
   }, [placing, camera, gl, world]);
   return null;
+}
+
+/** The stars over the player's own (LineMarks.tsx), over the ground or the water they are on. */
+function Marks({ world }: { world: World }) {
+  const place = useCallback(
+    (c: Creature, out: THREE.Vector3) => {
+      out.set(c.x, Math.max(heightAt(world.terrain, c.x, c.z), WATER_LEVEL) + c.alt + c.traits.height * growthOf(c) + STAR_OVER, c.z);
+      return true;
+    },
+    [world],
+  );
+  return <LineMarks world={world} place={place} />;
 }
 
 /** The valley's 3D scene: its ground, water, plants and sky, its creatures, and the camera. */
@@ -652,6 +665,7 @@ export function WorldScene(): ReactElement {
       <Ambient />
       <Cast world={world} />
       <GroundPicker world={world} />
+      <Marks world={world} />
       {/* (a wheel notch zooms nearly twice as far as the default, and a drag pans further: across a
           valley 220 units wide the defaults crawled; the damping settles sooner, so a zoom ends crisply) */}
       <OrbitControls

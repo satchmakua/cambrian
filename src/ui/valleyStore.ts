@@ -70,6 +70,8 @@ export function idbValleyStore(factory: IDBFactory, dbName = DB_NAME): ValleySto
       tx.oncomplete = () => resolve(req.result);
       tx.onerror = () => reject(new Error(tx.error?.name === 'QuotaExceededError' ? 'There is no room left in the browser to keep the valley.' : 'The valley could not be kept.'));
       tx.onabort = () => reject(new Error('Keeping the valley was interrupted.'));
+      // (a page that is closing is gone before a write left to finish by itself has: told to, it lands)
+      if (mode === 'readwrite') tx.commit?.();
     });
   };
   return {

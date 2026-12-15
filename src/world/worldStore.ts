@@ -31,6 +31,7 @@ import { checkSetup, DEFAULT_SETUP, type GameSetup } from '../ui/saves';
 import { valleyStore } from '../ui/valleyStore';
 import { scenarioById, startScenario } from '../sim/scenarios';
 import type { Found } from '../sim/discoveries';
+import { adopt, letGo, linesOf, type Line } from '../sim/lines';
 import type { SimHost } from './simHost';
 
 let WORLD: World | null = null;
@@ -253,7 +254,10 @@ export function valleyKept(): Promise<void> {
   return KEEPING;
 }
 
-/** Keep the current world in the browser (called periodically and when the page is hidden). */
+/**
+ * Keep the current world in the browser: called periodically, when the page is hidden, and once something
+ * the player did has changed it for good (a release, a line adopted, a pass of time).
+ */
 export function autosave(): void {
   // (a valley nobody has opened holds nothing to keep; one whose animals have all died does — it must
   // come back as it was left, not repopulated)
@@ -444,6 +448,8 @@ export interface Snapshot {
   selected: CreatureCard | null;
   /** the discoveries the world has made (see sim/discoveries.ts) */
   found: Found[];
+  /** the player's own lines, and how each stands (see sim/lines.ts) */
+  lines: Line[];
 }
 
 interface WorldUi {
@@ -506,9 +512,17 @@ interface WorldUi {
   /**
    * Release `count` of a genome: at `at` (else where its kind can live), and — where `root`, the first
    * genome of the breeder's lineage it was bred in, was taken home from this valley — as a branch of the
-   * species it was bred from.
+   * species it was bred from. With `mine`, it is one of the player's own lines from then on, and where no
+   * place was given the camera goes to one of them. A world without the room takes as many as it can, and
+   * says so.
    */
-  releaseGenome: (g: Genome, count: number, at?: { x: number; z: number } | null, root?: Genome | null) => void;
+  releaseGenome: (g: Genome, count: number, at?: { x: number; z: number } | null, root?: Genome | null, mine?: boolean) => void;
+  /** the breeder sent its creature here to be released: the World opens with the release card up */
+  arriving: boolean;
+  setArriving: (v: boolean) => void;
+  /** the stars over the player's own lines are shown */
+  marks: boolean;
+  setMarks: (v: boolean) => void;
   /** "take home": the valley notes where the creature came from (see takeHome) */
   takeHome: (id: number) => void;
   /** `n` copies of a living creature beside it */
@@ -520,7 +534,10 @@ interface WorldUi {
   setPlacing: (p: Placing | null) => void;
   /** a god-mode act on the valley (see sim/god.ts): run it, and show what it did */
   godAct: (act: (w: World) => boolean) => void;
-  /** adopt a species' line (or let it go): the player is told when it splits, is renamed or dies out */
+  /**
+   * adopt a species' line, or let go of the line it is in: the player is told when one of theirs splits, is
+   * renamed or dies out
+   */
   adoptLine: (speciesId: number, on: boolean) => void;
   /** a line said briefly under the bar ("View 1 saved"…) — null when there is none */
   notice: string | null;
@@ -559,21 +576,27 @@ export type Placing = { kind: 'release'; genome: Genome; count: number; root: Ge
 
 export { starterCast } from '../sim/cast';
 
+/** how many of a bred creature are let go, unless the player says otherwise */
+export const RELEASE_N = 6;
+
 /**
  * Releases a new world's first creatures: its cast, its scenario's, and the creature being bred when it is
- * let in.
+ * let in (one of the player's own lines from then on).
  *
  * @param w - The world.
  * @param founder - The creature being bred, or null.
  * @param setup - The game's set-up.
+ * @returns The player's own, if any were let in.
  */
-export function populate(w: World, founder?: Genome | null, setup: GameSetup = SETUP): void {
+export function populate(w: World, founder?: Genome | null, setup: GameSetup = SETUP): World['creatures'] {
   // (a scenario's valley is its own cast: the creature being bred is not let into it unasked)
   const sc = scenarioById(setup.scenario);
   populateCast(w, sc ? sc.cast() : setup.cast ?? setup.ecosystem);
   if (sc) startScenario(w, sc.id);
-  else if (founder) release(w, founder, 6);
+  const mine = !sc && founder ? release(w, founder, RELEASE_N) : [];
+  if (mine.length > 0) adopt(w, mine[0].species);
   if (w === WORLD) changed();
+  return mine;
 }
 
 function aboutOf(w: World, c: World['creatures'][number]): string | null {
@@ -681,6 +704,7 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
     history: w.history,
     selected: card,
     found: w.found?.list ?? [],
+    lines: linesOf(w),
   };
 }
 
@@ -830,6 +854,7 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
         const sel = get().selected;
         const keep = sel !== null && w.creatures.some((c) => c.id === sel) ? sel : null;
         end({ selected: keep, follow: keep !== null && get().follow, chronicle: { ...chronicle(before, w), span, ...(fast ? { fast: true } : {}) }, snapshot: snapshotOf(w, keep) });
+        autosave(); // (a century passed is not lost to a page closed before the next minute's keep)
       } else if (m.type === 'error' || m.type === 'done') {
         end();
       }
@@ -843,14 +868,28 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   },
   stopFastForward: () => FF?.worker.postMessage({ type: 'stop' }),
   dismissChronicle: () => set({ chronicle: null }),
-  releaseGenome: (g, count, at, root) => {
+  releaseGenome: (g, count, at, root, mine = false) => {
     const w = getWorld();
     const from = root ? bredFromHere(w, root) : null;
-    release(w, g, count, at ?? undefined, undefined, from ?? undefined);
+    const out = release(w, g, count, at ?? undefined, undefined, from ?? undefined);
+    const home = isPlanet(w) ? 'world' : 'valley';
+    if (out.length < count) get().notify(out.length === 0 ? `The ${home} is full: there is no room for any more until some of it dies` : `The ${home} is nearly full: there was room for ${out.length} of the ${count}`);
+    if (out.length === 0) return;
+    if (mine) adopt(w, out[0].species);
     changed();
     bumpVersion();
-    get().refresh();
+    if (mine && !at) {
+      // (the documentary's director would cut away from them at once)
+      if (get().documentary) get().setDocumentary(false);
+      get().pick(out[0].id);
+      set({ follow: true });
+    } else get().refresh();
+    autosave();
   },
+  arriving: false,
+  setArriving: (arriving) => set({ arriving }),
+  marks: true,
+  setMarks: (marks) => set({ marks }),
   takeHome: (id) => {
     const w = getWorld();
     const c = w.creatures.find((x) => x.id === id);
@@ -881,13 +920,13 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   notify: (notice) => set({ notice }),
   adoptLine: (speciesId, on) => {
     const w = getWorld();
-    const had = w.adopted.includes(speciesId);
-    if (on === had) return;
-    w.adopted = on ? [...w.adopted, speciesId] : w.adopted.filter((x) => x !== speciesId);
+    // (let go from any of its species: the whole line is)
+    if (!(on ? adopt(w, speciesId) : letGo(w, speciesId))) return;
     changed();
     const sp = speciesById(w, speciesId);
     if (sp) get().notify(on ? `${sp.name}: your line now — you will be told when it splits, changes or dies out` : `${sp.name} is no longer your line`);
     get().refresh();
+    autosave();
   },
   photo: false,
   setPhoto: (photo) => set({ photo }),

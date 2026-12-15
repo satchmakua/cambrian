@@ -56,7 +56,8 @@ const env = vi.hoisted(() => {
 
 import { loadWorld, saveWorld } from '../../src/sim/persist';
 import { runFor } from '../../src/sim/fastForward';
-import { stepWorld } from '../../src/sim/world';
+import { liveCount, stepWorld } from '../../src/sim/world';
+import { genomeOfMorphotype } from '../../src/engine/random';
 import { autosave, getWorld, installWorld, populate, useWorldUi, valleyKept } from '../../src/world/worldStore';
 import { setValleyStore } from '../../src/ui/valleyStore';
 
@@ -220,5 +221,76 @@ describe('what the browser keeps of the valley', () => {
     env.state.full = false;
     autosave();
     expect(loadWorld((await keptValley())!).seed).toBe(5);
+  });
+});
+
+describe("letting the breeder's creature into the world", () => {
+  const MINE = genomeOfMorphotype(41, 'felid');
+  const opened = () => {
+    installWorld(SETUP, null);
+    const w = getWorld();
+    populate(w, null);
+    useWorldUi.setState({ notice: null, follow: false, selected: null });
+    return w;
+  };
+  const ui = () => useWorldUi.getState();
+
+  it('it is one of the player\'s lines, and the camera goes to one of them', () => {
+    const w = opened();
+    ui().releaseGenome(MINE, 4, null, null, true);
+    const [line] = ui().snapshot!.lines;
+    expect(line.alive).toBe(4);
+    const followed = w.creatures.find((c) => c.id === ui().selected)!;
+    expect(followed.species).toBe(line.root);
+    expect(ui().follow).toBe(true);
+    expect(ui().notice).toBeNull();
+  });
+
+  it('it is kept in the browser there and then', async () => {
+    const w = opened();
+    expect(await keptValley()).toBeNull();
+    ui().releaseGenome(MINE, 4, null, null, true);
+    expect(loadWorld((await keptValley())!).adopted).toEqual(w.adopted);
+  });
+
+  it('strangers let in are nobody\'s line, and a click on the ground leaves the camera where it is', () => {
+    opened();
+    ui().releaseGenome(genomeOfMorphotype(42, 'canid'), 6);
+    expect(ui().snapshot!.lines).toEqual([]);
+    ui().releaseGenome(MINE, 3, { x: 0, z: 0 }, null, true);
+    expect(ui().snapshot!.lines).toHaveLength(1);
+    expect(ui().follow).toBe(false);
+  });
+
+  it('the first opening lets it in as the player\'s own', () => {
+    installWorld(SETUP, null);
+    const mine = populate(getWorld(), MINE);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(getWorld().adopted).toEqual([mine[0].species]);
+  });
+
+  it('a full world says so, and takes what it has room for', () => {
+    const w = opened();
+    w.cap = liveCount(w) + 2;
+    ui().releaseGenome(MINE, 6, null, null, true);
+    expect(ui().notice).toMatch(/room for 2 of the 6/);
+    expect(ui().snapshot!.lines[0].alive).toBe(2);
+    const had = liveCount(w);
+    ui().releaseGenome(MINE, 6, null, null, true);
+    expect(ui().notice).toMatch(/is full/);
+    expect(liveCount(w)).toBe(had);
+  });
+
+  it('a line is let go from the card of any of its species', () => {
+    const w = opened();
+    ui().releaseGenome(MINE, 4, null, null, true);
+    const root = w.adopted[0];
+    const child = w.species.find((s) => s.id !== root)!;
+    child.parent = root;
+    // (listed after its parent, as a species born here is)
+    w.species.splice(w.species.indexOf(child), 1);
+    w.species.push(child);
+    ui().adoptLine(child.id, false);
+    expect(w.adopted).toEqual([]);
   });
 });

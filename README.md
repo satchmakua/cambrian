@@ -12,7 +12,10 @@ to install. It needs a desktop browser with WebGL 2; Chrome is the one it has be
 A 3D artificial-evolution toy. Creatures are *grown* from a generative genome, mutated and
 selected, either by you (a Biomorphs-style breeder) or by directed pressures, so you can
 walk a lineage from a scurrying blob to a finned giant to a striped quadruped. Then you
-can release them into a world and watch what becomes of them.
+can release them into a world and watch what becomes of them. **Release** on the breeder's
+card lets your creature go: the camera follows it in, a gold star marks it and all its
+young, and **Your lines** counts how many live and how far each has drifted from the one
+you let go.
 
 ![Sixteen of the thirty body plans the genome grows: a cat, a dog, a deer, a bear, a hawk, a songbird, a dragon, a wyvern, a crocodile, a spider, an insect, a crab, an octopus, a shark, a tortoise and a ratite](docs/img/creatures.jpg)
 

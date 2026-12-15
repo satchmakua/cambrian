@@ -2412,11 +2412,8 @@ happen within one sitting. The order below is the order to build in: the first t
 what a new player trips on, the next two make evolution something to watch, and the last
 six widen the worlds.
 
-- [ ] **P1 — Your creature, into the world.** The breeder's creature goes into a world by
-  itself only when the world is first populated (`populate` in `world/worldStore.ts`).
-  After that it takes the World toolbar's "your creature…" button (`WorldView.tsx`), which
-  nothing in the breeder points to, so a newly bred creature seems not to reach the world
-  at all.
+- [x] **P1 — Your creature, into the world.** (Dec 15, 2026) A creature bred in the
+  breeder goes into the world by one green button, and is easy to find once there.
   - A **Release** button on the breeder's card: it opens the World with the release armed,
     asks how many go in (a pair up to a small herd), and puts them where the player clicks
     or, by default, where its kind can live.
@@ -2427,6 +2424,14 @@ six widen the worlds.
     renamed raises a moment.
   - Test: breed, release into a saved world, and find the creature in under 5 s; its young
     carry the marker; the line shows in the list after a fast pass.
+  - Built: the lines are read off the species record (`sim/lines.ts`, pure: the first
+    species of each is kept in `World.adopted`, so saves are unchanged), the stars are one
+    set of points (`world/LineMarks.tsx`) and the list heads the census
+    (`world/YourLines.tsx`). A full world says how many it had room for. The world is kept
+    in the browser after every release and every pass of time, and as the page closes.
+  - Measured in the production build, valley and planet: on the list with the camera on
+    one 0.2 to 0.3 s after the release, and 5 to 10 s from the breeder to the creature.
+    The stars and the counts follow the young, through a season and ten years.
 - [ ] **P2 — Stats you can read.** Every creature already has numbers underneath (`Traits`
   in `sim/traits.ts`: speed, sprint, airspeed, vision, attack, defense, health, energy,
   metabolism, lifespan, litter size, diet and habitat). Show them.
