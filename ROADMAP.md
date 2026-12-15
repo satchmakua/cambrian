@@ -2410,7 +2410,7 @@ Phase 8 finishes how Cambrian looks. This phase is about play: a new player shou
 every moment what they can do next, what they earned and why, and should see evolution
 happen within one sitting. The order below is the order to build in: the first three fix
 what a new player trips on, the next two make evolution something to watch, and the last
-four widen the worlds.
+six widen the worlds.
 
 - [ ] **P1 — Your creature, into the world.** The breeder's creature goes into a world by
   itself only when the world is first populated (`populate` in `world/worldStore.ts`).
@@ -2474,7 +2474,26 @@ four widen the worlds.
     function of the save and that number; the elapsed time is saved, so a reload does not
     run it twice.
   - A setting turns it off, for a world kept as it was left.
-- [ ] **P6 — Biomes that look like places.** A planet already has thirteen kinds of ground
+- [ ] **P6 — Plants grown from genes.** Every tree and bush is one of a few hand-made
+  shapes (`world/foliage.ts`), placed by the terrain. Grow them the way creatures are
+  grown: a genome, a pure growth function, and mutation.
+  - A **plant genome** of its own in `src/engine/`, beside the creature's: stem or trunk,
+    how often and how widely it branches, leaf shape and size, crown, roots, flowers,
+    fruit, thorns, colour and glow. The creature's `grow` gives every body a face and
+    limbs, so plants get their own `growPlant`; the seeded random numbers, the bounds on
+    every gene and the kinds of mutation are shared.
+  - A library of **plant plans**, as the creatures have body plans: broadleaf, conifer,
+    palm, fern, reed, cactus, vine, fungus, and alien ones (coils, glass spires, glowing
+    bladders).
+  - Each world grows its own set from its seed, so no two worlds share a forest. A plant
+    species is one mesh, at a near and a far level of detail, drawn many times over; the
+    number of species in a world is capped, so a varied forest costs about what a uniform
+    one does.
+  - Creature genomes, `CAM2:` codes and saves are untouched, and so is the sim: trees
+    stand, and feed, as before. The valley fingerprint does not change.
+  - Test: 4,000 random plant genomes all grow finite and within bounds; a contact sheet of
+    every plan and its mutants; 60 fps on the Radeon at Low in the densest forest.
+- [ ] **P7 — Biomes that look like places.** A planet already has thirteen kinds of ground
   (meadow, wood, sand, rock, shallow and deep water, marsh, savanna, jungle, taiga,
   tundra, desert, ice), but they differ mainly in colour, so a planet reads as one meadow.
   - Each kind of ground gets its own look: forest (trunks, canopy, leaf litter), jungle
@@ -2482,15 +2501,16 @@ four widen the worlds.
     (snowfields and blue glare), desert (dunes, rock, heat shimmer), marsh (reeds,
     standing water, mist), savanna (tall grass, lone trees).
   - Two new kinds: **volcanic** (black rock, ash, glowing lava, smoke) and **alien** (a
-    world's own palette of plants that glow, coil or crystallize, drawn from its seed).
+    world's own palette of plants that glow, coil or crystallize, grown from its seed).
+  - The plants are grown by P6, each kind of ground asking for its own forms.
   - The breeder's stage sets (F1) follow the same kinds, so a creature bred for the ice is
     shown on the ice.
   - Holds 60 fps on the Radeon at Low; plants stay instanced and are picked for the frame
     (`pickPlants`).
-- [ ] **P7 — Valleys of every kind.** A valley game is a meadow today. New game offers a
+- [ ] **P8 — Valleys of every kind.** A valley game is a meadow today. New game offers a
   valley's kind: meadow, forest, snow, swamp, desert, volcanic or alien, each its own
   ground, plants, sky and sound, and its own starter cast suited to it.
-- [ ] **P8 — Heat and cold that matter.** Today cold only slows the cold-blooded
+- [ ] **P9 — Heat and cold that matter.** Today cold only slows the cold-blooded
   (`sim/motion.ts`). Give every place a temperature and every body a way of coping:
   - Each cell has a temperature (climate, season, day and night, and the levers).
   - Each body has a heat budget from its size (big bodies keep heat), covering (fur and
@@ -2501,11 +2521,34 @@ four widen the worlds.
     stat sheet (P2) shows each creature's comfort range.
   - Changes the sim on purpose: the valley fingerprint is rebaselined once, and a switch
     (like `TEMPER.on`) that, when off, matches the old hashes.
-- [ ] **P9 — Alien worlds and locked planets.** More choices in the planet designer, each
+- [ ] **P10 — Plants that evolve.** In the sim plants are food (grass held as an amount
+  per cell, bushes that regrow fruit), cover for small prey and perches for birds, and
+  they never change. Let plant species live, spread, adapt and die out, so the plants and
+  the animals shape each other. Needs P6 and P9.
+  - Evolution runs on **plant populations by area**, not on single plants, so a whole
+    planet's plants stay cheap to step: each species holds ground where its genes suit the
+    heat, the rain and the light, spreads to the ground beside it with small mutations,
+    and loses ground where it is eaten faster than it grows.
+  - Genes pay and cost. Height wins light and lifts leaves out of reach, but takes longer
+    to grow; thorns and poison put grazers off, but slow growth; needles stand the cold
+    and thick stems the drought; sweet fruit and flowers are eaten on purpose, and the
+    eater carries the seed.
+  - The animals can answer. Two new traits are read from the body: how high it can browse
+    (legs, neck and trunk; today a long neck gains nothing), and how much poison it can
+    stomach. The aim is a race that can be watched, such as taller trees and longer necks.
+  - Plant species get what animal species have: a name, a card, a place in the tree of
+    life, moments when they split or die out, and pages in the bestiary.
+  - The breeder can breed a plant from a tray of seedlings and sow it in a world, as an
+    animal is released.
+  - Changes the sim on purpose: the valley fingerprint is rebaselined once, behind a
+    switch that, when off, matches the old hashes. All randomness stays seeded.
+  - Test: over three seeds, plants in heavily grazed areas end up measurably taller or
+    better defended than in areas where grazing is switched off.
+- [ ] **P11 — Alien worlds and locked planets.** More choices in the planet designer, each
   one shaping the climate the creatures live under:
   - **Tidally locked:** one face always to the sun. A scorching day side, a frozen night
     side, and a habitable ring along the line between them; no day and night, and the sun
-    fixed in the sky. Needs P8.
+    fixed in the sky. Needs P9.
   - Axial tilt (how hard the seasons swing), day length, the star's colour and warmth, and
     an atmosphere's thickness.
-  - Alien presets that combine them with the alien and volcanic ground of P6.
+  - Alien presets that combine them with the alien and volcanic ground of P7.
