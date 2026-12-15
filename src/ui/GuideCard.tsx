@@ -10,6 +10,7 @@ import { advance, lineOf, lineSpecies, moveOn, useGuide, watchHunt, GUIDE_GENERA
 import { useProfile } from './profile';
 import { useStore } from './store';
 import { getWorld, useWorldUi } from '../world/worldStore';
+import { pluralOf } from '../sim/names';
 import { DAY_LENGTH, speciesById, type World } from '../sim/world';
 
 /**
@@ -125,9 +126,9 @@ function spotOf(run: GuideRun, view: string): string | null {
     case 'breed':
       return view === 'breed' ? 'litter' : 'breed-tab';
     case 'world':
-      return view === 'breed' ? 'world-tab' : 'breed-tab';
+      return view === 'breed' ? 'send' : 'breed-tab';
     case 'release':
-      return away ? (view === 'breed' ? 'world-tab' : 'breed-tab') : 'release';
+      return away ? (view === 'breed' ? 'send' : 'breed-tab') : 'release';
     case 'hunter':
       return away ? (view === 'breed' ? 'world-tab' : 'breed-tab') : null;
     case 'pass':
@@ -159,8 +160,10 @@ interface Card {
  */
 function cardOf(run: GuideRun, view: string, bred: number, watch: WatchState, chronicle: { seconds: number; moments: number } | null, passing: boolean): Card {
   const w = view === 'world' ? getWorld() : null;
-  const lineName = w && run.line !== null ? speciesById(w, run.line)?.name ?? 'line' : 'line';
+  const own = w && run.line !== null ? speciesById(w, run.line) : undefined;
+  const lineName = own ? pluralOf(own.name) : 'animals';
   const toWorld = view === 'studio' ? 'Go back to breeding, then open the World.' : 'Open the World, at the top.';
+  const letGo = view === 'studio' ? 'Go back to breeding, then press Release.' : 'Press Release, at the top.';
   switch (run.step) {
     case 'breed':
       if (view !== 'breed') return { title: 'Breed it', text: `Your creature is in the breeder: go back to breeding to finish its ${GUIDE_GENERATIONS} generations.` };
@@ -168,12 +171,12 @@ function cardOf(run: GuideRun, view: string, bred: number, watch: WatchState, ch
         ? { title: 'Breed it', text: 'This is your first creature. On the right are nine of its young, each a little different from it. Click the one you like best: it becomes the parent, and has nine young of its own.', more: `Generation 0 of ${GUIDE_GENERATIONS}.` }
         : { title: 'Breed it', text: 'Again: pick one of its young. Each pick is a generation, and the line drifts toward what you choose. The lineage along the bottom keeps every one, to go back to.', more: `Generation ${Math.min(bred, GUIDE_GENERATIONS)} of ${GUIDE_GENERATIONS}.` };
     case 'world':
-      return { title: 'Let it go', text: `${capital(NUMBER_WORDS[GUIDE_GENERATIONS] ?? String(GUIDE_GENERATIONS))} generations on. Now take it to the valley, where it lives or dies by its body. ${toWorld}` };
+      return { title: 'Let it go', text: `${capital(NUMBER_WORDS[GUIDE_GENERATIONS] ?? String(GUIDE_GENERATIONS))} generations on. Now take it to the valley, where it lives or dies by its body. ${letGo}` };
     case 'release':
-      if (view !== 'world') return { title: 'Let it go', text: toWorld };
+      if (view !== 'world') return { title: 'Let it go', text: letGo };
       return {
         title: 'Let it go',
-        text: 'This is the valley: a lake, a river, meadows and woods, and the animals living in them (the census on the left counts them). Let your line in: + release, then your creature, then anywhere — or where I click, and click the ground.',
+        text: 'This is the valley: a lake, a river, meadows and woods, and the animals living in them (the census on the left counts them). Let your line in: press let them go, and they come down where their kind can live; or where I click, and click the ground. (The card closed? + release, then your creature, opens it.)',
         more: 'Drag to look round, scroll to zoom.',
       };
     case 'hunter': {

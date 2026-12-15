@@ -5,10 +5,11 @@
  * a click on the globe placing a release or a carried creature, the documentary's director, the sound, and
  * the photo mode's stills.
  */
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import type * as THREE from 'three';
 import { setRadialUp } from '../../viewer/creatureMaterial';
-import type { World } from '../../sim/world';
+import { growthOf, type Creature, type World } from '../../sim/world';
 import type { PlanetSurface } from '../../sim/planetSurface';
 import { carry } from '../../sim/god';
 import { applySea, setSea } from '../../sim/levers';
@@ -16,10 +17,11 @@ import { getWorld, useWorldUi } from '../worldStore';
 import { SimDriver } from '../SimDriver';
 import { SoundDriver, StillCapture } from '../WorldScene';
 import { interest } from '../Director';
+import { LineMarks, STAR_OVER } from '../LineMarks';
 import { useStore } from '../../ui/store';
 import { Bushes } from './Bushes';
 import { CAMERA, GlobeCamera, pick, type CameraStart } from './GlobeCamera';
-import { CAST, PlanetCast } from './PlanetCast';
+import { CAST, inSight, PlanetCast } from './PlanetCast';
 import { PlanetSky } from './PlanetSky';
 import { Trees } from './Trees';
 import { GROUND_DRAWN } from './GroundChunks';
@@ -79,11 +81,25 @@ export function PlanetScene(): ReactElement {
       <Cast world={world} R={S.ground.radius} />
       <Camera key={`${world.seed}:${S.ground.bake.checksum}:${world.cap}`} world={world} S={S} />
       <GlobePicker world={world} R={S.ground.radius} />
+      <Marks world={world} R={S.ground.radius} />
       <PlanetDirector />
       <SoundDriver />
       <StillCapture />
     </>
   );
+}
+
+/** The stars over the player's own, out along the planet's up, and none beyond its horizon. */
+function Marks({ world, R }: { world: World; R: number }) {
+  const place = useCallback(
+    (c: Creature, out: THREE.Vector3, camera: THREE.Camera) => {
+      const up = Math.max(world.surface.level(c), c.ground ?? 0) + c.alt + c.traits.height * growthOf(c) + STAR_OVER;
+      out.set(c.x, c.y, c.z).setLength(R + up);
+      return inSight(R, out, camera.position);
+    },
+    [world, R],
+  );
+  return <LineMarks world={world} place={place} />;
 }
 
 /** The cast, the game's way: the creature selected is drawn whole wherever it is, and a click picks one. */
@@ -151,7 +167,7 @@ function GlobePicker({ world, R }: { world: World; R: number }) {
       if (!u) return;
       const at = { x: u[0] * R, y: u[1] * R, z: u[2] * R };
       const ui = useWorldUi.getState();
-      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root);
+      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root, true);
       else {
         // (carried: set down at the click, and the placing is done)
         const c = world.creatures.find((x) => x.id === placing.id);

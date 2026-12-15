@@ -18,8 +18,11 @@ import { TreeOfLife } from './TreeOfLife';
 import { SpeciesCard } from './SpeciesCard';
 import { TierPill, gradedClass } from './TierPill';
 import { ShareCard } from './ShareCard';
-import { useWorldUi, getWorld, populate, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
-import { DAY_LENGTH, YEAR_DAYS, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
+import { wasLetIn } from '../sim/lines';
+import { YourLines } from './YourLines';
+import { useWorldUi, getWorld, populate, RELEASE_N, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
+import type { Traits } from '../sim/traits';
+import { DAY_LENGTH, YEAR_DAYS, bodyOf, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
 import { temperOf, temperWords } from '../sim/temper';
 import { genomeOfMorphotype } from '../engine/random';
 import { MUTATION_DIAL, bloom, cull, forceWeather, glut, heal, makeBreed, setGodMode, setImmigration, setMutation, smite } from '../sim/god';
@@ -220,16 +223,24 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
   };
   const placing = useWorldUi((s) => s.placing);
   // the release card: how many of the creature being bred to let go, and where
-  const [releasing, setReleasing] = useState(false);
-  const [releaseN, setReleaseN] = useState(6);
+  // (sent here from the breeder to let its creature go: the card is up from the start)
+  const [arrived] = useState(() => useWorldUi.getState().arriving);
+  useEffect(() => useWorldUi.getState().setArriving(false), []);
+  const [releasing, setReleasing] = useState(arrived);
+  const [releaseN, setReleaseN] = useState(RELEASE_N);
+  // what it is, for the card: how it lives decides where it may stand
+  const founderTraits = useMemo(() => bodyOf(founder).traits, [founder]);
   // (the species the breeder's line was bred from, if its first creature was taken home from here: read again
   // on every snapshot, the world being the store's)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const bredFrom = useMemo(() => (lineageRoot ? bredFromHere(getWorld(), lineageRoot) : null), [lineageRoot, snap?.time]);
   // (the guided game's release made: its card has done its work)
   const guideStep = useGuide((s) => s.run?.step);
+  // (as the step is reached, not on coming back here during it to let another go)
+  const stepWas = useRef(guideStep);
   useEffect(() => {
-    if (guideStep === 'hunter') setReleasing(false);
+    if (guideStep === 'hunter' && stepWas.current !== 'hunter') setReleasing(false);
+    stepWas.current = guideStep;
   }, [guideStep]);
   // (a count changed while placing applies to the next click; leaving the valley ends the placing)
   useEffect(() => {
@@ -290,6 +301,9 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
   }, [status]);
   // the species card open beside the census (null: none)
   const [card, setCard] = useState<number | null>(null);
+  // the breeder's creature, if it has never been let into this world (asked again when a species is founded)
+  const founded = snap?.tree.length;
+  const waiting = useMemo(() => (founded === undefined || wasLetIn(getWorld(), founder) ? null : founder), [founder, founded]);
   // the share card: the world as a link, a postcard, a clip
   const [sharing, setSharing] = useState(false);
   // (a new or loaded world numbers its species afresh: an open card would show a stranger)
@@ -387,7 +401,10 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
   const hud = useWorldUi((s) => s.hud);
   const censusP = usePanel('census');
   const critterP = usePanel('critter');
-  // news of an adopted line: a split, a renaming, an extinction — each said for a while, with a way to it
+  // moments (Moments.tsx): a split, a new name, a discovery or the end of a line, each stopped for as it comes
+  const { moment, next: nextMoment, holds: holdsMoment } = useLiveMoments(snap?.time, epoch);
+  // news of one of the player's lines: a split, a renaming, an extinction — each said for a while, with a way to it
+  // (unless it is being shown as a moment, which says it better)
   const [lineNews, setLineNews] = useState<{ key: string; text: string; id: number }[]>([]);
   const seenNews = useRef<string | null>(null);
   useEffect(() => {
@@ -404,17 +421,15 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     while (from >= 0 && keyOf(evs[from]) !== seenNews.current) from--;
     seenNews.current = lastKey;
     const w = getWorld();
-    const fresh = evs.slice(from + 1).filter((e) => (e.kind === 'speciation' || e.kind === 'extinction') && e.species !== undefined && inAdoptedLine(w, e.species));
+    const fresh = evs.slice(from + 1).filter((e) => (e.kind === 'speciation' || e.kind === 'extinction') && e.species !== undefined && inAdoptedLine(w, e.species) && !holdsMoment(e.kind === 'speciation' ? `new:${e.species}` : `lost:${e.species}:${speciesById(w, e.species)?.extinctAt}`));
     if (fresh.length === 0) return;
     setLineNews((l) => [...l, ...fresh.map((e) => ({ key: keyOf(e), text: e.text, id: e.species! }))].slice(-3));
-  }, [snap?.events]);
+  }, [snap?.events, holdsMoment]);
   useEffect(() => {
     if (lineNews.length === 0) return;
     const t = setTimeout(() => setLineNews((l) => l.slice(1)), 12000);
     return () => clearTimeout(t);
   }, [lineNews]);
-  // moments (Moments.tsx): a split, a new name, a discovery or the end of a line, each stopped for as it comes
-  const { moment, next: nextMoment, holds: holdsMoment } = useLiveMoments(snap?.time, epoch);
   // (what a discovery shown as a moment earned the codex, by the moment's key)
   const momentGains = useRef(new Map<string, string>());
   // discoveries: each the world makes is counted into the player's codex (once: see ui/profile.ts) and said
@@ -556,7 +571,15 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     const w = getWorld();
     if (w.creatures.length === 0 && w.species.length === 0) {
       // (in the guided game the player lets their creature in: it is a step of the guide's)
-      populate(w, holdsRelease(useGuide.getState().run, worldSetup().worldSeed) ? null : founder);
+      // (and so does one who came here to: the card is up for it)
+      const mine = populate(w, arrived || holdsRelease(useGuide.getState().run, worldSetup().worldSeed) ? null : founder);
+      // the player's own, found for them: the camera on one, and a word of what they are (not on a page opened
+      // for inspection stills, which look where they are told)
+      if (mine.length > 0 && !(import.meta.env.DEV && location.search)) {
+        pick(mine[0].id);
+        setFollow(true);
+        useWorldUi.getState().notify(`Your creature is here: ${mine.length} of them, starred`);
+      }
     }
     // Dev/headless: ?warm=SECONDS fast-forwards the sim; ?follow=KIND selects + follows the first
     // creature whose species name contains KIND (or any, with follow=1; one in flight, with
@@ -884,18 +907,30 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
             <button onClick={() => { setReleasing(false); setPlacing(null); }} className="round close" title="close" aria-label="Close"><Icon name="close" /></button>
           </div>
           <p className="doing">
-            {bredFrom ? `It joins the ${home} as a species of its own, a branch of the one it was bred from.` : `It joins the ${home} as a species of its own.`}
+            {bredFrom ? `It joins the ${home} as a species of its own, a branch of the one it was bred from.` : `It joins the ${home} as a species of its own.`}{' '}
+            {livesWords(founderTraits)} Each wears a gold star, and so will its young.
           </p>
           <div className="release-row">
             <span className="cast-n">
-              <button className="mini" onClick={() => setReleaseN(Math.max(1, releaseN - 1))} aria-label="fewer">−</button>
+              <button className="mini" onClick={() => setReleaseN(Math.max(2, releaseN - 1))} aria-label="fewer">−</button>
               <b>{releaseN}</b>
               <button className="mini" onClick={() => setReleaseN(Math.min(30, releaseN + 1))} aria-label="more">+</button>
             </span>
+            <button
+              className="primary"
+              onClick={() => {
+                setPlacing(null);
+                setReleasing(false);
+                releaseGenome(founder, releaseN, null, lineageRoot, true);
+              }}
+              data-guide="release"
+              title="where its kind can live, and the camera goes with them"
+            >
+              let them go
+            </button>
             <button className={placing?.kind === 'release' ? 'active' : ''} onClick={() => setPlacing(placing?.kind === 'release' ? null : { kind: 'release', genome: founder, count: releaseN, root: lineageRoot })} data-guide="release" title="each click on the ground releases them there">
               {placing?.kind === 'release' ? 'placing: click the ground' : 'where I click'}
             </button>
-            <button onClick={() => releaseGenome(founder, releaseN, null, lineageRoot)} data-guide="release" title="where its kind can live">anywhere</button>
           </div>
         </div>
       )}
@@ -1012,6 +1047,15 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
             Census <span>{snap.pop} alive{snap.aloft > 0 && <em className="aloft" title="in the air now"> · {snap.aloft} aloft</em>}</span>
             <button className={`tol-toggle${showTree ? ' active' : ''}`} onClick={() => setShowTree(!showTree)} title="every species the world has known, as a branching tree through time">tree of life</button>
           </h3>
+          <YourLines
+            lines={snap.lines}
+            waiting={waiting}
+            onRelease={() => setReleasing(true)}
+            onSee={(l) => {
+              setCard(card === l.lead ? null : l.lead);
+              followOne(l.lead);
+            }}
+          />
           <PopulationChart history={snap.history} species={snap.species} />
           <ul>
             {snap.species.slice(0, 14).map((s) => (
@@ -1153,6 +1197,20 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       )}
     </div>
   );
+}
+
+/** how an animal of each habitat lives, and where that puts it */
+const LIVES: Record<Traits['habitat'], string> = { land: 'lives on land', water: 'lives in the water', amphibious: 'lives by the water and in it' };
+
+/**
+ * "It lives on land, and flies. It eats grass and fruit."
+ *
+ * @param t - The creature's traits.
+ * @returns The words.
+ */
+function livesWords(t: Traits): string {
+  const eats = t.diet === 'herbivore' ? 'plants' : t.diet === 'carnivore' ? 'other animals' : t.diet === 'omnivore' ? 'plants and meat' : t.diet === 'nectar' ? 'nectar and fruit' : 'what it filters from the water';
+  return `It ${LIVES[t.habitat]}${t.flies ? ', flies' : t.glides ? ', glides' : ''} and eats ${eats}.`;
 }
 
 /** The scene as it is now, saved as a picture (photo mode's S). */

@@ -264,6 +264,17 @@ export function Game(): ReactElement {
                 <button onClick={() => setView('world')} data-guide="world-tab" title={slowMachine ? VALLEY_SLOW : 'release creatures into a living ecosystem'}>
                   World{slowMachine && <small> · slow here</small>}
                 </button>
+                <button
+                  className="go release"
+                  onClick={() => {
+                    useWorldUi.getState().setArriving(true);
+                    setView('world');
+                  }}
+                  data-guide="send"
+                  title="take this creature to the world and let it go: you say how many, and where"
+                >
+                  <Icon name="go" /> Release
+                </button>
                 <button className="menu-btn" onClick={openMenu} title="menu: save, load, settings, exit (Esc)" aria-label="Menu">
                   <Icon name="menu" />
                 </button>
