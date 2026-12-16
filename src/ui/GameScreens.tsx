@@ -31,6 +31,8 @@ import { useWorldUi, valleyReady } from '../world/worldStore';
 import { fetching } from './ScreenBoundary';
 import { noGpu, settleGraphics, slowGpuHint } from './gpu';
 import { typingIn } from './keys';
+import { statChanges, statsOfBody } from '../sim/stats';
+import { StatCard } from './StatSheet';
 import { PauseMenu } from './menu/PauseMenu';
 import { Icon } from './menu/icons';
 import { LoweredNotice, VALLEY_SLOW, useSlowMachine } from './menu/panels';
@@ -110,6 +112,18 @@ export function Game(): ReactElement {
   const swimmer = useMemo(() => swimsOnStage(traitsOf(phenotype)), [phenotype]);
   const currentCell = useMemo(() => binKey(describe(phenotype)), [phenotype]);
 
+  // (a directed run, and what it did to the stats: the three that moved furthest)
+  const runAndTell = useCallback(
+    (generations: number) => {
+      const changed = runDirected(generations);
+      const s = useStore.getState();
+      const now = statsOfBody(grow(s.nodes[s.currentId].genome));
+      const moved = statChanges(statsOfBody(phenotype), now).filter((c) => c.id !== 'speed').slice(0, 3);
+      return { changed, stats: moved.length > 0 ? `Its stats since: ${moved.map((c) => c.text).join(', ')}.` : '' };
+    },
+    [runDirected, phenotype],
+  );
+
   // the in-game menu: Esc (or a screen's ☰) opens it over whichever screen is up
   // (dev: ?pause=1 opens it, for inspection captures)
   const [paused, setPaused] = useState(() => import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('pause') === '1');
@@ -179,7 +193,8 @@ export function Game(): ReactElement {
   // (the cards over the breeder's stage, its own and the guide's: the creature is framed in what they leave open)
   const [hudCard, setHudCard] = useState<HTMLElement | null>(null);
   const [guideCard, setGuideCard] = useState<HTMLElement | null>(null);
-  const stageCovers = useMemo(() => [hudCard, guideCard], [hudCard, guideCard]);
+  const [statCard, setStatCard] = useState<HTMLElement | null>(null);
+  const stageCovers = useMemo(() => [hudCard, statCard, guideCard], [hudCard, statCard, guideCard]);
   const gate = GATED ? (
     <LoadingGate
       key={gateKey}
@@ -254,6 +269,7 @@ export function Game(): ReactElement {
       <div className="top">
         <main className="stage-wrap">
           <CreatureViewer phenotype={phenotype} skinMode={skinMode} motion={motion} onShown={onHeroShown} onStatus={onHeroStatus} covers={stageCovers} />
+          <div className="stage-cards">
           {/* (wide and short, across the top of the stage: the creature stands in the open below it) */}
           <header ref={setHudCard} className="hud glass">
             <div className="title-row">
@@ -367,14 +383,16 @@ export function Game(): ReactElement {
             {/* (the game lowered the graphics itself — perhaps a moment ago, on this very stage) */}
             <LoweredNotice onSettings={openSettings} />
           </header>
+          <StatCard phenotype={phenotype} parent={current.parentId !== null ? nodes[current.parentId]?.genome ?? null : null} onCard={setStatCard} />
+          </div>
         </main>
 
         <aside className="gallery">
-          {litterOn ? <OffspringGallery offspring={offspring} generation={generation} onPick={promote} onReroll={reroll} onProgress={onLitter} /> : <p className="gallery-hint">Preparing the litter…</p>}
+          {litterOn ? <OffspringGallery offspring={offspring} parent={genome} generation={generation} onPick={promote} onReroll={reroll} onProgress={onLitter} /> : <p className="gallery-hint">Preparing the litter…</p>}
           <PressurePanel
             pressure={pressure}
             onChange={setPressure}
-            onRun={runDirected}
+            onRun={runAndTell}
             coherence={genome.coherence ?? 1}
             onCoherence={setCoherence}
           />

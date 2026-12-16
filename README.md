@@ -15,7 +15,9 @@ walk a lineage from a scurrying blob to a finned giant to a striped quadruped. T
 can release them into a world and watch what becomes of them. **Release** on the breeder's
 card lets your creature go: the camera follows it in, a gold star marks it and all its
 young, and **Your lines** counts how many live and how far each has drifted from the one
-you let go.
+you let go. Every creature has **stats** to read (speed, strength, toughness, stamina,
+sight and more, each set against every other animal), and each of a litter says what it
+gains and what it loses.
 
 ![Sixteen of the thirty body plans the genome grows: a cat, a dog, a deer, a bear, a hawk, a songbird, a dragon, a wyvern, a crocodile, a spider, an insect, a crab, an octopus, a shark, a tortoise and a ratite](docs/img/creatures.jpg)
 

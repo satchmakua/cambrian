@@ -8,11 +8,16 @@ import { OffspringThumb } from './OffspringThumb';
 import { KeepPrograms } from './programs';
 import type { Genome } from '../engine/genome';
 import { TIERS, tierOfBody } from '../sim/rarity';
+import { bodyOf } from '../sim/model';
+import { gainAndLoss, statsOfBody } from '../sim/stats';
+import { usePeek } from '../ui/peek';
 import { dprOf, useQuality } from '../ui/settings';
 import { Icon } from '../ui/menu/icons';
 
 interface Props {
   offspring: Genome[];
+  /** the creature they are the young of: what each one's gain and loss are told against */
+  parent: Genome;
   generation: number;
   onPick: (child: Genome) => void;
   onReroll: () => void;
@@ -24,7 +29,7 @@ interface Props {
 }
 
 /** The breeder's litter: nine thumbnails on one canvas, each a click to pick as the next parent. */
-export function OffspringGallery({ offspring, generation, onPick, onReroll, onProgress }: Props): ReactElement {
+export function OffspringGallery({ offspring, parent, generation, onPick, onReroll, onProgress }: Props): ReactElement {
   const body = useRef<HTMLDivElement>(null);
   const quality = useQuality();
   // the nine buttons; each thumbnail's scene draws itself into its button's rectangle of the canvas
@@ -49,6 +54,8 @@ export function OffspringGallery({ offspring, generation, onPick, onReroll, onPr
     },
     [tell],
   );
+  const look = usePeek((s) => s.look);
+  const own = statsOfBody(bodyOf(parent).phenotype);
   return (
     <div className="gallery-body" ref={body} data-guide="litter">
       <div className="gallery-head">
@@ -59,23 +66,38 @@ export function OffspringGallery({ offspring, generation, onPick, onReroll, onPr
           <Icon name="again" /> new litter
         </button>
       </div>
-      <p className="gallery-hint">Pick the offspring you like — it becomes the next parent.</p>
+      <p className="gallery-hint">Pick the offspring you like: it becomes the next parent. Under each, its biggest gain and loss.</p>
       <div className="grid">
         {/* Stable key by slot — the 9 buttons and their scenes persist and just swap contents */}
         {offspring.map((g, i) => {
           // (framed in its grade from Scarce up: rarity.ts)
           const t = tierOfBody(g);
+          // (what choosing it would win and cost: its stats against its parent's)
+          const { gain, loss } = gainAndLoss(own, statsOfBody(bodyOf(g).phenotype));
           return (
             <button
               key={i}
-              ref={(el) => {
-                slots.current[i] = el;
-              }}
-              className={t > 0 ? `thumb graded tier-${TIERS[t].id}` : 'thumb'}
-              data-seed={g.seed}
+              className="young"
               onClick={() => onPick(g)}
+              onPointerEnter={() => look(g)}
+              onPointerLeave={() => look(null)}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && look(g)}
+              onBlur={() => look(null)}
               title={t > 0 ? `promote this creature (${TIERS[t].name}: ${TIERS[t].says})` : 'promote this creature'}
-            />
+            >
+              <span
+                ref={(el) => {
+                  slots.current[i] = el;
+                }}
+                className={t > 0 ? `thumb graded tier-${TIERS[t].id}` : 'thumb'}
+                data-seed={g.seed}
+              />
+              <span className="tells">
+                {gain && <span className="up">{gain.text}</span>}
+                {loss && <span className="down">{loss.text}</span>}
+                {!gain && !loss && <span>much the same</span>}
+              </span>
+            </button>
           );
         })}
       </div>

@@ -2432,9 +2432,8 @@ six widen the worlds.
   - Measured in the production build, valley and planet: on the list with the camera on
     one 0.2 to 0.3 s after the release, and 5 to 10 s from the breeder to the creature.
     The stars and the counts follow the young, through a season and ten years.
-- [ ] **P2 — Stats you can read.** Every creature already has numbers underneath (`Traits`
-  in `sim/traits.ts`: speed, sprint, airspeed, vision, attack, defense, health, energy,
-  metabolism, lifespan, litter size, diet and habitat). Show them.
+- [x] **P2 — Stats you can read.** (Dec 15, 2026) The numbers every creature has underneath
+  (`Traits` in `sim/traits.ts`) are shown, in plain words and against every other animal.
   - A **stat sheet** on the breeder's card, the creature card and the species card: speed,
     sprint, swim, flight, sight, strength (attack), toughness (defense and health),
     stamina (energy against metabolism), lifespan and litter. Each is a bar against the
@@ -2444,6 +2443,14 @@ six widen the worlds.
     looks.
   - The directed-evolution panel names the stat each pressure pushes.
   - Stats are read from the body alone, like the grade: nothing new is stored in a save.
+  - Built: ten stats (`sim/stats.ts`, pure), one sheet (`ui/StatSheet.tsx`) on the breeder,
+    the creature card and the species card, with a tick where the parent or the founder
+    stands. A half-full bar is the middle of all the kinds the generator makes. Pointing at
+    one of the litter shows its whole sheet against its parent.
+  - The sliders' stats (`sim/pushes.ts`) were measured, 32 runs each way for each slider,
+    and are checked by a test on other bodies of every kind.
+  - Found by measuring: the Wings slider grows wings but seldom a flier. It selects on how
+    many wings there are, not on the lift they give.
 - [ ] **P3 — Insight made plain, and goals on screen.** Insight is earned from
   discoveries, but nothing on screen says so before the first one lands.
   - A **Goals** card in the world, always one click away: three open goals at a time, each

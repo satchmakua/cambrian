@@ -5,7 +5,7 @@
  */
 import { type ReactElement, useMemo } from 'react';
 import { speciesProfile, type Relation, type SpeciesProfile } from '../sim/evolution';
-import { dayNumber, type TrendSample, type FilmFrame } from '../sim/world';
+import { bodyOf, dayNumber, type TrendSample, type FilmFrame } from '../sim/world';
 import { TEMPER_KEYS, type Temper } from '../engine/genome';
 import { ENDS, tells, temperMoves, wakingDay } from '../sim/temper';
 import { usePortrait } from '../viewer/portrait';
@@ -13,6 +13,8 @@ import { getWorld } from './worldStore';
 import { usePanel } from './usePanel';
 import { kindWords, lifeWords } from './speciesWords';
 import { speciesTier } from '../sim/rarity';
+import { statsOfBody } from '../sim/stats';
+import { StatSheet } from '../ui/StatSheet';
 import { TierPill, gradedClass } from './TierPill';
 import { Icon } from '../ui/menu/icons';
 
@@ -320,6 +322,10 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
           </div>
         </>
       )}
+
+      {/* (its typical body's, with a tick where its founder's stood) */}
+      <h4>Its stats{changed && <small> · the tick is its founder</small>}</h4>
+      <StatSheet stats={statsOfBody(bodyOf(p.now).phenotype)} against={changed ? statsOfBody(bodyOf(p.founder).phenotype) : null} than="its founder" />
 
       <h4>Its life</h4>
       <p>{lifeWords(p)}.</p>

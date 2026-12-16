@@ -211,6 +211,198 @@ button.menu-btn {
   color: rgba(19, 38, 59, 0.75);
 }
 
+/* the cards over the top of the stage: the controls, and the stats beside them where there is room (under
+   them where there is not). The row itself is not in the way of the pointer. */
+.stage-cards {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.stage-cards > * {
+  pointer-events: auto;
+}
+
+.stage-cards .hud {
+  position: relative;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+}
+
+.stat-card {
+  box-sizing: border-box;
+  flex: 1 1 350px;
+  max-width: 440px;
+  padding: 8px 14px 9px 10px;
+  user-select: none;
+}
+
+.stat-card.shut {
+  flex: 0 0 auto;
+  padding: 5px 14px 5px 8px;
+}
+
+.stat-card header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stat-card h2 {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.stat-card header small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.stat-card.peeking h2 {
+  color: var(--accent);
+}
+
+.stat-card > p {
+  margin: 6px 0 0 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+/* --- a stat sheet: ten stats, two to a line, each a name, a number and a bar under them --- */
+.stat-sheet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  gap: 3px 18px;
+  margin: 5px 0 0 4px;
+  font-size: 12px;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+.stat dt {
+  color: var(--muted);
+}
+
+.stat dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat dd i {
+  margin-right: 4px;
+  font-size: 9px;
+  font-style: normal;
+}
+
+.stat.up dd i,
+.young .tells .up {
+  color: #8fe36b;
+}
+
+.stat.down dd i,
+.young .tells .down {
+  color: #ff9d8a;
+}
+
+.stat.cannot dd {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.stat-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 4px;
+  margin-top: 1px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.stat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #4fa8e8, #8fd3ff);
+}
+
+/* (where the one it is compared with stands) */
+.stat-bar b {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+/* (in the World's narrower cards) */
+.critter .stat-sheet,
+.species-card .stat-sheet {
+  gap: 3px 14px;
+  margin: 4px 0 8px;
+}
+
+.critter .stat-head {
+  margin: 10px 0 0;
+  color: var(--fg);
+  font-family: var(--f-title);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.species-card h4 small {
+  color: var(--muted);
+  font-family: var(--f-body);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* (which stats a slider pushes, under the end it leans to: quiet until it is moved) */
+.axis-pushes {
+  display: block;
+  text-align: right;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.axis-pushes.low {
+  text-align: left;
+}
+
+.axis-pushes > span + span {
+  margin-left: 7px;
+}
+
+.axis-pushes:not(.idle) .up {
+  color: #8fe36b;
+}
+
+.axis-pushes:not(.idle) .down {
+  color: #ff9d8a;
+}
+
 /* the creature's kind, and its numbers on the right */
 .hud .tag-row {
   display: flex;
@@ -427,7 +619,39 @@ button.go:hover:not(:disabled) {
   /* sizes to its three rows (each thumb is aspect-ratio 1/1) instead of being flex-squeezed */
 }
 
+/* one of the litter: its picture, and what choosing it would win and cost */
+.grid .young {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.young .tells {
+  display: block;
+  height: 28px;
+  padding-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+}
+
+.young .tells > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .thumb {
+  display: block;
   position: relative;
   padding: 0;
   border: 1px solid rgba(150, 205, 255, 0.22);
@@ -442,7 +666,8 @@ button.go:hover:not(:disabled) {
     transform 0.12s ease;
 }
 
-.thumb:hover {
+.young:hover .thumb,
+.young:focus-visible .thumb {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 3px 8px rgba(0, 0, 0, 0.45);
   transform: translateY(-2px);
@@ -1209,7 +1434,8 @@ button.go:hover:not(:disabled) {
 }
 
 /* (the fold arrow on a panel's head: bare) */
-.world button.fold {
+.world button.fold,
+.stat-card button.fold {
   display: inline-grid;
   place-items: center;
   width: 22px;
@@ -1224,7 +1450,8 @@ button.go:hover:not(:disabled) {
   line-height: 1;
 }
 
-.world button.fold:hover {
+.world button.fold:hover,
+.stat-card button.fold:hover {
   background: rgba(150, 205, 255, 0.14);
   color: var(--fg);
 }
@@ -5230,7 +5457,7 @@ section > .opt-row:last-child {
 }
 
 .thumb.graded,
-.thumb.graded:hover {
+.young:hover .thumb.graded {
   border-color: var(--tier);
 }
 
@@ -5238,7 +5465,7 @@ section > .opt-row:last-child {
   box-shadow: inset 0 0 0 1px var(--tier), 0 0 12px 1px var(--tier-glow), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
-.thumb.graded:hover {
+.young:hover .thumb.graded {
   box-shadow: inset 0 0 0 1px var(--tier), 0 0 18px 3px var(--tier-glow), 0 3px 8px rgba(0, 0, 0, 0.45);
 }
 

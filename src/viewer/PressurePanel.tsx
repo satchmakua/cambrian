@@ -7,6 +7,7 @@ import { type ReactElement, useState } from 'react';
 import { steers, type Pressure } from '../engine/pressures';
 import type { CoveringType } from '../engine/genome';
 import { Icon } from '../ui/menu/icons';
+import { pushOf } from '../sim/pushes';
 
 // only the numeric [-1,1] axes render as sliders (coveringTarget is a separate categorical control)
 type NumAxis = Exclude<keyof Pressure, 'coveringTarget'>;
@@ -24,6 +25,25 @@ const AXES: { key: NumAxis; label: string; lo: string; hi: string }[] = [
 const COVERINGS: CoveringType[] = ['skin', 'scales', 'fur', 'feathers', 'chitin', 'slime', 'plates', 'crystal'];
 
 /**
+ * The stats a slider usually pushes the way it is set (and, left alone, what its right end would push),
+ * as measured: sim/pushes.ts.
+ */
+function Pushes({ axis, v }: { axis: NumAxis; v: number }): ReactElement | null {
+  const p = pushOf(axis, v);
+  if (!p) return null;
+  return (
+    <span
+      className={`axis-pushes${v === 0 ? ' idle' : ''}${v < 0 ? ' low' : ''}`}
+      title={`the stats this ${v < 0 ? 'left' : 'right'} end usually pushes, measured over many runs`}
+    >
+      {p.up.length > 0 && <span className="up">▲ {p.up.join(', ')}</span>}
+      {p.down.length > 0 && <span className="down">▼ {p.down.join(', ')}</span>}
+      {p.note && <span>{p.note}</span>}
+    </span>
+  );
+}
+
+/**
  * The directed-evolution panel: a pressure to select by, how far to run it, and the current creature's
  * coherence.
  */
@@ -36,7 +56,8 @@ export function PressurePanel({
 }: {
   pressure: Pressure;
   onChange: (patch: Partial<Pressure>) => void;
-  onRun: (generations: number) => number;
+  /** runs it; says how many generations came closer, and what that did to the creature's stats */
+  onRun: (generations: number) => { changed: number; stats: string };
   coherence: number;
   onCoherence: (coherence: number) => void;
 }): ReactElement {
@@ -50,12 +71,12 @@ export function PressurePanel({
     setSaid(null);
     // let "Running…" paint before the synchronous fast-forward
     setTimeout(() => {
-      const changed = onRun(gens);
+      const { changed, stats } = onRun(gens);
       setRunning(false);
       setSaid(
         changed === 0
           ? `None of ${gens} generations bred anything closer. Push harder, or run longer.`
-          : `${changed} of ${gens} generations bred something closer; each is in the lineage.`,
+          : `${changed} of ${gens} generations bred something closer; each is in the lineage. ${stats}`,
       );
     }, 16);
   };
@@ -110,6 +131,7 @@ export function PressurePanel({
               <i>{a.lo}</i>
               <i>{a.hi}</i>
             </span>
+            <Pushes axis={a.key} v={v} />
           </label>
         );
       })}
