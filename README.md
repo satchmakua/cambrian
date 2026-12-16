@@ -17,7 +17,8 @@ card lets your creature go: the camera follows it in, a gold star marks it and a
 young, and **Your lines** counts how many live and how far each has drifted from the one
 you let go. Every creature has **stats** to read (speed, strength, toughness, stamina,
 sight and more, each set against every other animal), and each of a litter says what it
-gains and what it loses.
+gains and what it loses. Three **goals** are always open in a world. They pay insight,
+which opens new kinds of animal, planets and scenarios.
 
 ![Sixteen of the thirty body plans the genome grows: a cat, a dog, a deer, a bear, a hawk, a songbird, a dragon, a wyvern, a crocodile, a spider, an insect, a crab, an octopus, a shark, a tortoise and a ratite](docs/img/creatures.jpg)
 
@@ -47,8 +48,8 @@ exit) over any of its three screens. A new player's first game can be **guided**
 breeding three generations to letting them into a valley, watching them meet a hunter, passing a year and
 reading what it did. The **Codex** keeps what your worlds discover by their
 own evolution across every game (a line that takes to the air, fish that come ashore, a new
-body plan, a line a century old…). Each discovery earns insight, which unlocks kinds of
-animal, planets and scenarios, and a weekly challenge gives everyone the same world, with a
+body plan, a line a century old…). Each discovery earns insight, as goals do. Insight unlocks
+kinds of animal, planets and scenarios, and a weekly challenge gives everyone the same world, with a
 result code to compare. Evolution shows as it happens: a split, a new name, a discovery or the
 end of a line slows time, turns the camera to it and dissolves the ancestor's body into the
 descendant's. A pass of time ends on its moments replayed. Species are named as a field guide names

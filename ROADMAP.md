@@ -2449,10 +2449,8 @@ six widen the worlds.
     one of the litter shows its whole sheet against its parent.
   - The sliders' stats (`sim/pushes.ts`) were measured, 32 runs each way for each slider,
     and are checked by a test on other bodies of every kind.
-  - Found by measuring: the Wings slider grows wings but seldom a flier. It selects on how
-    many wings there are, not on the lift they give.
-- [ ] **P3 — Insight made plain, and goals on screen.** Insight is earned from
-  discoveries, but nothing on screen says so before the first one lands.
+- [x] **P3 — Insight made plain, and goals on screen.** (Dec 15, 2026) What to try for,
+  what it pays, and what that buys, all in the world.
   - A **Goals** card in the world, always one click away: three open goals at a time, each
     with its reward in insight ("A species that swims and walks · 2 insight"), drawn from
     the discoveries not yet made, the scenarios and the bestiary's checklist. A finished
@@ -2462,6 +2460,14 @@ six widen the worlds.
   - The guided first game (G5) teaches the loop once more at its end: earn insight, spend
     it, and here is what it bought.
   - Every unlock says, while locked, what it does and what it costs.
+  - Built: `ui/goals.ts` (pure): 21 goals beside the 14 discoveries, for the player's own
+    lines, the bestiary and the scenarios, each paid once. With the discoveries they pay
+    for everything there is to unlock, with a little over. `world/GoalsCard.tsx` is the
+    card and the bar; anything can be bought there, without leaving the world. The first
+    goal is paid by the first release, so a new player has something to spend at once.
+  - The Wings slider breeds fliers. It scores the lift wings give (`engine/lift.ts`)
+    where it counted wings: over 30 generations, 27 of 56 lines that could not fly do
+    (2 before), and all 10 that could still do (none before).
 - [ ] **P4 — Evolution you can watch in one sitting.** At 48×, fifteen minutes rarely
   shows a new species.
   - Faster speeds: 100× and 250×, using the coarse step fast passes already use

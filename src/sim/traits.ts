@@ -52,6 +52,7 @@ export function patagiumArea(p: Phenotype): number {
   return area;
 }
 import { isScullingTail, type Phenotype } from '../engine/grow';
+import { massOf, wingLift } from '../engine/lift';
 import { mouthVariant, eyeVariant, type MouthVariant } from '../viewer/partStyles';
 
 /** What a creature eats. */
@@ -128,23 +129,6 @@ export interface Traits {
   oviparous: boolean;
 }
 
-/**
- * How far a wing opens, × the trunk's own span, from the wing's own size gene (its tip's thickness over
- * the trunk's girth: ~0.2–1 across every winged plan). The viewer draws the wing by it (wingOpenSpan) and
- * flight is reckoned from it, so what a wing looks like and what it carries agree. Below WING_FLAP it
- * shrinks toward a flap of skin — the first step of a wing a line grows from nothing.
- */
-export const WING_FLAP = 0.15;
-/**
- * How far a wing opens, as a multiple of the trunk's span (see `WING_FLAP`).
- *
- * @param gene - The wing's size gene.
- * @returns The factor.
- */
-export function wingSpanFactor(gene: number): number {
-  return gene < WING_FLAP ? gene * ((0.55 + WING_FLAP) / WING_FLAP) : 0.55 + gene;
-}
-
 /** `ashore` for a body that breathes air: as long as it likes (a finite number, so every trait stays one) */
 export const BREATHES_AIR = 1e6;
 
@@ -186,7 +170,7 @@ export function traitsOf(p: Phenotype): Traits {
   const parent = new Int32Array(p.nodes.length).fill(-1);
   for (const [a, b] of p.edges) parent[b] = a;
 
-  let mass = 0;
+  const mass = massOf(p);
   let legs = 0, fins = 0, wings = 0, tails = 0, gills = 0, horns = 0, spines = 0, pincers = 0, claws = 0;
   let barb = false, club = false, shell = false, finTail = false, scull = false;
   // fin ↔ leg (see AppendageGene.form): how leg-like its fins are, how fin-like its legs
@@ -196,9 +180,6 @@ export function traitsOf(p: Phenotype): Traits {
   let legReach = 0;
   for (let i = 0; i < p.nodes.length; i++) {
     const n = p.nodes[i];
-    const s = n.scale ?? [1, 1, 1];
-    if (n.kind === 'spine') mass += (4 / 3) * Math.PI * n.radius ** 3 * s[0] * s[1] * s[2] * 0.62;
-    else if (n.kind === 'limb' || n.kind === 'terminal') mass += Math.PI * n.radius ** 2 * n.radius * 2 * 0.4;
     const k = n.part?.kind;
     if (n.kind === 'terminal') {
       if (k === 'leg' && LEG_TIPS.has(n.terminal as Terminal)) {
@@ -240,7 +221,6 @@ export function traitsOf(p: Phenotype): Traits {
       if (n.terminal === 'mouth') mouthStyle = n.part?.style ?? 0.1;
     }
   }
-  mass = Math.max(mass, 0.05);
   const { min, max } = p.bounds;
   const length = max[2] - min[2];
   const width = max[0] - min[0];
@@ -343,23 +323,8 @@ export function traitsOf(p: Phenotype): Traits {
   const litter = mass < 0.5 ? 4 : mass < 1 ? 3 : mass < 2 ? 2 : 1;
   const herding = diet === 'herbivore' ? 0.8 : diet === 'filter' ? 0.6 : diet === 'omnivore' ? 0.35 : 0.1;
   const turnRate = 2.6 / Math.pow(s, 0.3);
-  // flight, by degrees: the open span the wings draw (as wingOpenSpan sizes it: off the trunk's length
-  // and girth, by the wing tip's thickness) squared — the wing's area — against the body's weight. A
-  // bigger body needs disproportionately more wing (area grows as the square, weight as the cube).
-  let lift = 0;
-  if (wings > 0) {
-    let z0 = Infinity, z1 = -Infinity, girth = 0, tip = 0;
-    for (const n of p.nodes) {
-      if (n.kind === 'terminal' && n.part?.kind === 'wing') tip = Math.max(tip, n.radius);
-      if (n.kind !== 'spine' || (n.segment ?? 0) !== 0) continue;
-      z0 = Math.min(z0, n.pos[2] - n.radius);
-      z1 = Math.max(z1, n.pos[2] + n.radius);
-      girth = Math.max(girth, n.radius);
-    }
-    const trunk = Number.isFinite(z1 - z0) ? z1 - z0 : 1;
-    const span = Math.max(trunk * 1.15, girth * 3) * wingSpanFactor(Math.max(tip, 0.06) / Math.max(girth, 0.1));
-    lift = (0.6 * (span / s) ** 2) / s;
-  }
+  // flight, by degrees: the wings' area against the body's weight (engine/lift.ts)
+  let lift = wingLift(p, s);
   // …or a patagium: skin stretched between fore and hind legs (AppendageGene.web). Its area against the
   // body's weight carries a glide, never more — it is a sail, not a wing.
   lift = Math.max(lift, patLift);

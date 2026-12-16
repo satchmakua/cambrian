@@ -12,6 +12,7 @@ import { mix32 } from './rng';
 import { breederOffspring } from './selection';
 import { describe, distance } from './morphospace';
 import type { Genome, CoveringType } from './genome';
+import { massOf, wingLift } from './lift';
 
 /** Numeric components in [-1, 1] (0 = "don't care"); `coveringTarget` is a categorical steer. */
 export interface Pressure {
@@ -20,7 +21,7 @@ export interface Pressure {
   bodyLength: number; // -1 stubby … +1 elongated
   aquatic: number; // -1 legs/terrestrial … +1 fins/streamlined
   predator: number; // -1 prey cues … +1 forward eyes + claws
-  wings: number; // -1 wingless … +1 winged (M16)
+  wings: number; // -1 wingless … +1 winged, and flying (M16)
   neck: number; // -1 short … +1 long-necked (head reaches far forward of the bulk) (M16)
   novelty: number; // -1 cling to known forms … +1 hunt morphospace far from what's seen (MORPHOLOGY §11.5)
   coveringTarget: CoveringType | null; // steer the skin toward this covering (e.g. scales) (M16)
@@ -101,6 +102,23 @@ function soft(value: number, center: number): number {
   return Math.tanh((value - center) / Math.max(center, 1e-3));
 }
 
+/** the lift the Wings pressure breeds toward: a body flies from 0.8 (sim/traits.ts), with a little over */
+const FLIGHT = 0.9;
+/**
+ * How winged a body is: half for having a pair of wings, half for what they carry, full once they lift it
+ * into the air (a lift of 0.8, on legs to take off from). Wings alone were a trap: more of them, and a heavier
+ * body to go with them, and nothing that flew.
+ *
+ * @param p - The grown body.
+ * @param m - Its metrics.
+ * @returns The term, 0 to 1.
+ */
+function wingTerm(p: Phenotype, m: Metrics): number {
+  const lift = m.wings > 0 ? wingLift(p, Math.cbrt(massOf(p))) : 0;
+  const carries = Math.min(1, lift / FLIGHT);
+  return 0.5 * Math.min(1, m.wings / 2) + (m.legs >= 2 ? 0.5 : 0.25) * carries;
+}
+
 /**
  * Novelty: morphospace distance to the *nearest* reference form, soft-normalized to ~[0,1).
  *
@@ -140,7 +158,7 @@ export function scorePhenotype(p: Phenotype, t: Pressure, refs: number[][] = [])
     t.bodyLength * soft(m.elong, 2) +
     t.aquatic * aquatic +
     t.predator * predator +
-    t.wings * soft(m.wings, 1.5) +
+    t.wings * wingTerm(p, m) +
     t.neck * soft(m.neck, 2.2);
   if (t.novelty !== 0) score += t.novelty * noveltyTerm(p, refs);
   if (t.coveringTarget && p.genomeRef.covering.type === t.coveringTarget) score += 1.5; // hold the chosen skin

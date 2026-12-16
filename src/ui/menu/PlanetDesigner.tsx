@@ -8,7 +8,7 @@
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { DESIGN_RANGES, PLANET_PRESETS, onStep, presetOf, specOf, type DesignKey, type PlanetDesign } from '../../sim/planetDesign';
 import type { PlanetFacts } from '../../world/planet/planetMap';
-import { INNER_RANGES, isOpen, lockedName, useProfile } from '../profile';
+import { INNER_RANGES, isOpen, lockedName, useProfile, unlockOf } from '../profile';
 
 /** the map's size in pixels (drawn wider by the page) */
 const MAP_W = 480;
@@ -98,7 +98,7 @@ export function PlanetDesigner({ design, seed, onChange, lent }: { design: Plane
             aria-checked={preset?.id === p.id}
             className={preset?.id === p.id ? 'active' : ''}
             disabled={!open(p.id)}
-            title={open(p.id) ? p.blurb : `${p.blurb} (Locked: unlock it in the codex.)`}
+            title={open(p.id) ? p.blurb : `${p.blurb} (Locked: ${unlockOf('planet', p.id)?.cost ?? 0} insight, in the codex or a world’s goals.)`}
             onClick={() => onChange({ ...p.design })}
           >
             {open(p.id) ? p.title : lockedName(profile, 'planet', p.id, p.title)}
@@ -119,7 +119,7 @@ export function PlanetDesigner({ design, seed, onChange, lent }: { design: Plane
           </>
         )}
       </p>
-      {inner && <p className="planet-inner">The sliders reach their far ends once you unlock them in the codex.</p>}
+      {inner && <p className="planet-inner">The sliders reach their far ends once you open them, for {unlockOf('extremes', 'extremes')?.cost} insight, in the codex or a world’s goals.</p>}
       <div className="planet-sliders">
         {SLIDERS.map((s) => (
           <label key={s.k} className="planet-slider" title={s.hint}>

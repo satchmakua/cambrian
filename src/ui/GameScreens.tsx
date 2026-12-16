@@ -26,7 +26,8 @@ import { swimsOnStage } from '../viewer/CreatureViewer';
 const WorldView = lazy(fetching(() => Promise.all([import('../world/WorldView'), valleyReady()]).then(([m]) => ({ default: m.WorldView }))));
 const Studio = lazy(fetching(() => import('../viewer/Studio').then((m) => ({ default: m.Studio }))));
 import { useStore, type GameView } from './store';
-import { isOpen, lockedName, useProfile } from './profile';
+import { isOpen, lockedName, useProfile, unlockOf } from './profile';
+import { unlockSays } from './unlockWords';
 import { useWorldUi, valleyReady } from '../world/worldStore';
 import { fetching } from './ScreenBoundary';
 import { noGpu, settleGraphics, slowGpuHint } from './gpu';
@@ -328,7 +329,7 @@ export function Game(): ReactElement {
                 >
                   <option value="">any kind</option>
                   {MORPHOTYPE_IDS.map((id) => (
-                    <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)}>
+                    <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)} title={kindTitle(id)}>
                       {lockedName(profile, 'kind', id)}
                     </option>
                   ))}
@@ -428,6 +429,17 @@ export function Game(): ReactElement {
       </section>
     </div>,
   );
+}
+
+/**
+ * What a kind still locked is, for its line in the list.
+ *
+ * @param id - The kind.
+ * @returns The words, or undefined for one that was never locked.
+ */
+function kindTitle(id: string): string | undefined {
+  const u = unlockOf('kind', id);
+  return u && unlockSays(u);
 }
 
 /**

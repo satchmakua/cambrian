@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { scorePhenotype, runGenerations, steers, ZERO_PRESSURE, type Pressure } from '../../src/engine/pressures';
-import { randomGenome } from '../../src/engine/random';
+import { genomeOfMorphotype, MORPHOTYPE_IDS, randomGenome } from '../../src/engine/random';
+import type { Genome } from '../../src/engine/genome';
+import { traitsOf } from '../../src/sim/traits';
 import { grow } from '../../src/engine/grow';
 import { describe as describeMorph, distance } from '../../src/engine/morphospace';
 
@@ -86,6 +88,20 @@ describe('directed pressures', () => {
       }
       expect(improved).toBeGreaterThan(8); // the steer reaches most roots
     }
+  });
+
+  it('the wings steer breeds fliers, and never takes flight from a line that has it', () => {
+    const flies = (g: Genome): boolean => traitsOf(grow(g)).flies;
+    let ground = 0, rose = 0;
+    MORPHOTYPE_IDS.forEach((kind, i) => {
+      const root = genomeOfMorphotype(17, kind);
+      const path = runGenerations(root, { ...ZERO_PRESSURE, wings: 1 }, 30, 70 + i);
+      const now = flies(path[path.length - 1]);
+      if (flies(root)) return expect(now, kind).toBe(true);
+      ground++;
+      if (now) rose++;
+    });
+    expect(rose / ground).toBeGreaterThan(0.3);
   });
 
   it('the covering steer holds the chosen skin through a run (M16)', () => {

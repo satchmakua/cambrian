@@ -1301,10 +1301,9 @@ button.go:hover:not(:disabled) {
   z-index: 4;
   display: flex;
   flex-wrap: wrap;
-  row-gap: 6px;
   align-items: center;
-  gap: 14px;
-  padding: 7px 14px;
+  gap: 6px 10px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--glass-edge);
   background: var(--glass);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -1670,6 +1669,169 @@ button.go:hover:not(:disabled) {
   margin-top: 10px;
   color: var(--muted);
   font-size: 11.5px;
+}
+
+/* the insight there is, on the bar: an eye, how much toward what is being saved for, and a gauge under it */
+.world-bar .insight-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 4px 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-bar .icon,
+.goals-card .icon {
+  flex-shrink: 0;
+}
+
+.insight-bar:not(.active) > b {
+  color: var(--accent);
+}
+
+.insight-gauge {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.insight-gauge i,
+.goal-gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.insight-bar.active .insight-gauge i {
+  background: var(--accent-ink);
+}
+
+/* (enough to open something: ringed in gold) */
+.world-bar .insight-bar.enough:not(.active) {
+  border-color: var(--gold-rim);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55), 0 0 10px rgba(var(--accent-rgb), 0.35);
+}
+
+/* the goals card: three goals, then what insight there is and what it is for */
+.goals-card {
+  max-height: calc(100% - var(--bar-h, 50px) - 110px);
+  overflow-y: auto;
+}
+
+.goals-list {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.goals-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  align-items: center;
+}
+
+.goals-list b {
+  font-size: 13.5px;
+}
+
+.goal-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.goals-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.goals-list .mini {
+  grid-column: 2;
+  grid-row: 2 / span 3;
+  justify-self: end;
+}
+
+.goal-gauge {
+  grid-column: 1;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+}
+
+.goals-list small {
+  grid-column: 1;
+  color: var(--fg);
+  font-size: 11px;
+}
+
+.goals-spend {
+  margin: 0 -14px -12px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(150, 205, 255, 0.2);
+  border-radius: 0 0 13px 13px;
+  background: rgba(var(--accent-rgb), 0.07);
+}
+
+.goals-spend h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--accent);
+  font-family: var(--f-title);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.goals-spend p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.goals-spend .doing {
+  margin: 0;
+}
+
+.goals-spend .goals-bought,
+.goals-spend .goals-bought b {
+  color: var(--fg);
+}
+
+.goals-spend .goals-bought b {
+  text-transform: capitalize;
+}
+
+.goals-spend label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.goals-spend select {
+  flex: 1;
+  min-width: 0;
+  text-transform: capitalize;
 }
 
 /* the player's own lines, at the head of the census, set apart in gold */
@@ -4868,50 +5030,70 @@ section > .opt-row:last-child {
   color: var(--fg);
 }
 
+.codex-group h4 small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-family: var(--f-body);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
 .codex-unlocks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.codex-unlocks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 1px 10px;
+  padding: 7px 9px 8px 11px;
+  border: 1px solid var(--well-edge);
+  border-radius: 10px;
+  background: var(--well);
+}
+
+.codex-unlocks b {
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.codex-unlocks p {
+  grid-column: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.codex-unlocks button,
+.codex-yours {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  white-space: nowrap;
 }
 
 .codex-unlocks button {
-  cursor: pointer;
-  border: 1px solid var(--pill-rim);
-  border-radius: 999px;
-  background: var(--pill);
-  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 11px;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
-  box-shadow: var(--pill-lift);
 }
 
-.codex-unlocks button:hover:not(:disabled) {
-  background: var(--pill-hover);
-}
-
-.codex-unlocks button small {
-  color: var(--accent);
-  margin-left: 2px;
-}
-
-.codex-unlocks button:disabled {
-  cursor: default;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
-.codex-unlocks button.open {
+.codex-unlocks li.open {
   border-color: var(--gold-rim);
-  background: var(--gold);
-  color: var(--accent-ink);
-  opacity: 1;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
-.codex-unlocks button.open small {
-  color: var(--accent-ink);
+.codex-yours {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .planet-presets button:disabled {

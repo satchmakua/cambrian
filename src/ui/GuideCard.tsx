@@ -7,7 +7,8 @@
  */
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { advance, lineOf, lineSpecies, moveOn, useGuide, watchHunt, GUIDE_GENERATIONS, GUIDE_YEAR, HUNT_PATIENCE, LOOK_SPEED, WATCH_LONG, type GuideRun, type Watch } from './guide';
-import { useProfile } from './profile';
+import { insightOf, UNLOCKS, useProfile } from './profile';
+import { unlockName, unlockSays } from './unlockWords';
 import { useStore } from './store';
 import { getWorld, useWorldUi } from '../world/worldStore';
 import { pluralOf } from '../sim/names';
@@ -27,6 +28,10 @@ export function Guide({ hidden, onCard }: { hidden: boolean; onCard?: (card: HTM
   const time = useWorldUi((s) => s.snapshot?.time);
   const chron = useWorldUi((s) => s.chronicle);
   const ff = useWorldUi((s) => s.ff);
+  // (read by the insight step's words and pointer: redrawn as something is bought, or the goals are opened)
+  useProfile((s) => s.unlocked);
+  useProfile((s) => s.earned);
+  useWorldUi((s) => s.goalsOpen);
   const ours = !!run && run.seed === seed >>> 0;
   const inWorld = view === 'world' && time !== undefined;
 
@@ -79,8 +84,8 @@ export function Guide({ hidden, onCard }: { hidden: boolean; onCard?: (card: HTM
     <div ref={onCard} className={`guide at-${view}`} role="dialog" aria-label="The guide">
       <div className="guide-head">
         <b>{card.title}</b>
-        <span className="guide-dots" aria-label={`step ${stepIndex(run)} of 6`}>
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+        <span className="guide-dots" aria-label={`step ${stepIndex(run)} of 7`}>
+          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
             <i key={i} className={i < stepIndex(run) ? 'done' : i === stepIndex(run) ? 'now' : ''} />
           ))}
         </span>
@@ -106,12 +111,12 @@ export function Guide({ hidden, onCard }: { hidden: boolean; onCard?: (card: HTM
 }
 
 /**
- * the six steps as numbered for the player (the last card is the sixth's end)
+ * the steps as numbered for the player
  *
  * @param run - The guided run.
  */
 function stepIndex(run: GuideRun): number {
-  return { breed: 1, world: 2, release: 2, hunter: 3, pass: 4, chronicle: 5, end: 6 }[run.step];
+  return { breed: 1, world: 2, release: 2, hunter: 3, pass: 4, chronicle: 5, insight: 6, end: 7 }[run.step];
 }
 
 /**
@@ -135,6 +140,8 @@ function spotOf(run: GuideRun, view: string): string | null {
       return away ? (view === 'breed' ? 'world-tab' : 'breed-tab') : 'pass';
     case 'chronicle':
       return away ? null : 'chronicle';
+    case 'insight':
+      return away ? (view === 'breed' ? 'world-tab' : 'breed-tab') : useWorldUi.getState().goalsOpen ? 'spend' : 'insight';
     default:
       return null;
   }
@@ -240,10 +247,29 @@ function cardOf(run: GuideRun, view: string, bred: number, watch: WatchState, ch
         next: 'next',
       };
     }
+    case 'insight': {
+      const p = useProfile.getState();
+      if (view !== 'world') return { title: 'Insight', text: toWorld };
+      const last = UNLOCKS.find((u) => u.id === p.unlocked[p.unlocked.length - 1]);
+      if (last) {
+        return {
+          title: 'Insight, spent',
+          text: `You opened: ${unlockName(last)}. ${unlockSays(last)}`,
+          more: last.kind === 'kind' ? 'It is in the breeder now, in the list beside New random creature.' : 'It is under New game now.',
+          next: 'next',
+        };
+      }
+      return {
+        title: 'Insight',
+        text: `Letting your line in was a goal, and it paid. Goals and discoveries earn insight, and insight opens new animals, planets and games. You have ${insightOf(p)}: press the eye on the bar at the top, choose something, and open it.`,
+        more: 'There are always three goals there, with how far along you are.',
+        next: 'later',
+      };
+    }
     default:
       return {
         title: 'That is the game',
-        text: 'Breed, release, watch, pass time. Take a creature home from the valley to breed it on, and let its line back in. The codex keeps what your worlds discover, in every game, and each discovery earns insight, which opens new kinds of animal, planets and scenarios.',
+        text: 'Breed, release, watch, pass time. Take a creature home from the valley to breed it on, and let its line back in. The eye at the top has your goals; the codex, on the main menu, keeps what your worlds discover, in every game.',
         more: 'Esc opens the menu: save, load, settings.',
       };
   }

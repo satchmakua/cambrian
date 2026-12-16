@@ -49,6 +49,7 @@ export type IconName =
   | 'link'
   | 'picture'
   | 'record'
+  | 'insight'
   | 'trilobite';
 
 const INK = '#0f2a44';
@@ -61,6 +62,14 @@ const PATHS: Record<IconName, ReactElement> = {
     <>
       <path d="M12 2.8c-3.7 0-6.6 5.6-6.6 10.1a6.6 6.6 0 0 0 13.2 0c0-4.5-2.9-10.1-6.6-10.1z" fill="currentColor" opacity="0.92" />
       <path d="M9.2 11.6l1.6 1.4 1.4-1.6 1.5 1.5 1.3-1.2" fill="none" stroke={INK} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+    </>
+  ),
+  // an open eye: insight
+  insight: (
+    <>
+      <path d="M1.8 12.4C4.4 7.6 8 5.2 12 5.2s7.6 2.4 10.2 7.2c-2.6 4.6-6.2 6.9-10.2 6.9s-7.6-2.3-10.2-6.9z" fill="currentColor" opacity="0.95" />
+      <circle cx="12" cy="12.2" r="4.5" fill={INK} />
+      <circle cx="13.6" cy="10.6" r="1.5" fill="currentColor" />
     </>
   ),
   // a drawer of saves

@@ -55,12 +55,8 @@ export const PUSHES: Record<PushAxis, { low: Push; high: Push }> = {
     high: { up: ['toughness', 'lifespan'], down: ['sight'] },
   },
   wings: {
-    low: NOTHING,
-    high: {
-      up: ['toughness', 'strength'],
-      down: ['sprint'],
-      note: 'wings seldom grow big enough to fly',
-    },
+    low: { up: [], down: [], note: 'a flier loses the air' },
+    high: { up: ['flight'], down: [], note: 'half of all lines fly in 30 generations' },
   },
   aquatic: {
     low: NOTHING,
