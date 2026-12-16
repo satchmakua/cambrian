@@ -21,7 +21,8 @@ import { ShareCard } from './ShareCard';
 import { wasLetIn } from '../sim/lines';
 import { YourLines } from './YourLines';
 import { useWorldUi, getWorld, populate, RELEASE_N, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
-import type { Traits } from '../sim/traits';
+import { livingWords, statsOf } from '../sim/stats';
+import { StatSheet } from '../ui/StatSheet';
 import { DAY_LENGTH, YEAR_DAYS, bodyOf, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
 import { temperOf, temperWords } from '../sim/temper';
 import { genomeOfMorphotype } from '../engine/random';
@@ -908,7 +909,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           </div>
           <p className="doing">
             {bredFrom ? `It joins the ${home} as a species of its own, a branch of the one it was bred from.` : `It joins the ${home} as a species of its own.`}{' '}
-            {livesWords(founderTraits)} Each wears a gold star, and so will its young.
+            It {livingWords(founderTraits)}. Each wears a gold star, and so will its young.
           </p>
           <div className="release-row">
             <span className="cast-n">
@@ -1124,15 +1125,15 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           <dl className="kv">
             <dt>diet</dt><dd>{sel.traits.diet}, {MOUTH_WORD[sel.traits.mouth]}</dd>
             <dt>moves</dt><dd>{sel.traits.locomotion}{sel.traits.flies ? ' + flight' : ''}, {sel.traits.habitat}</dd>
-            <dt>speed</dt><dd>{sel.traits.speed.toFixed(1)} / {sel.traits.sprint.toFixed(1)} bu/s</dd>
-            <dt>vision</dt><dd>{sel.traits.vision.toFixed(0)} bu{sel.traits.nocturnal ? ', nocturnal' : ''}</dd>
-            <dt>bite</dt><dd>{sel.traits.attack.toFixed(1)}</dd>
-            <dt>armour</dt><dd>{Math.round(sel.traits.defense * 100)}%</dd>
+            <dt>awake</dt><dd>by {sel.traits.nocturnal ? 'night' : 'day'}</dd>
             <dt>mass</dt><dd>{sel.traits.mass.toFixed(2)}</dd>
             <dt title="how well its body is made, against its line's first founder: a poorer one burns more and is passed over by mates">build</dt><dd>{Math.round(sel.fit * 100)}%</dd>
             <dt title="its temperament: how it tends to behave, its parents' mean and a little of its own; it is inherited and selected as its body is">temper</dt><dd>{temperWords(temperOf(sel.genome), sel.traits.diet === 'carnivore' || sel.traits.diet === 'omnivore').join(', ') || 'even'}</dd>
             <dt>offspring</dt><dd>{sel.children}{sel.kills ? ` · ${sel.kills} kills` : ''}</dd>
           </dl>
+          {/* (what its body can do; a young one's, once it is grown) */}
+          <h4 className="stat-head">{sel.adult ? 'Stats' : 'Stats, once grown'}</h4>
+          <StatSheet stats={statsOf(sel.traits)} />
           <Lineage genome={sel.genome} speciesId={sel.speciesId} />
           <div className="critter-actions">
             <button className={follow ? 'active' : ''} onClick={() => setFollow(!follow)}>{follow ? 'following' : 'follow'}</button>
@@ -1197,20 +1198,6 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       )}
     </div>
   );
-}
-
-/** how an animal of each habitat lives, and where that puts it */
-const LIVES: Record<Traits['habitat'], string> = { land: 'lives on land', water: 'lives in the water', amphibious: 'lives by the water and in it' };
-
-/**
- * "It lives on land, and flies. It eats grass and fruit."
- *
- * @param t - The creature's traits.
- * @returns The words.
- */
-function livesWords(t: Traits): string {
-  const eats = t.diet === 'herbivore' ? 'plants' : t.diet === 'carnivore' ? 'other animals' : t.diet === 'omnivore' ? 'plants and meat' : t.diet === 'nectar' ? 'nectar and fruit' : 'what it filters from the water';
-  return `It ${LIVES[t.habitat]}${t.flies ? ', flies' : t.glides ? ', glides' : ''} and eats ${eats}.`;
 }
 
 /** The scene as it is now, saved as a picture (photo mode's S). */
