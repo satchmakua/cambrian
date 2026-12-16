@@ -714,7 +714,7 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
           >
             <option value="">None</option>
             {SCENARIOS.filter((x) => planet || !x.planetOnly).map((x) => (
-              <option key={x.id} value={x.id} disabled={!isOpen(profile, 'scenario', x.id) && x.id !== sent?.scenario}>{x.id === sent?.scenario ? x.title : lockedName(profile, 'scenario', x.id, x.title)}</option>
+              <option key={x.id} value={x.id} disabled={!isOpen(profile, 'scenario', x.id) && x.id !== sent?.scenario} title={x.goal}>{x.id === sent?.scenario ? x.title : lockedName(profile, 'scenario', x.id, x.title)}</option>
             ))}
           </select>
         </Row>

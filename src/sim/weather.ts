@@ -7,7 +7,7 @@
  * a function and not state, a saved world needs nothing extra and every replay sees the same skies.
  */
 import { unitHash } from '../engine/rng';
-import { DAY_LENGTH, YEAR_DAYS, climate, seasonal } from './world';
+import { DAY_LENGTH, YEAR_DAYS, climate, seasonal } from './model';
 
 /**
  * a spell lasts half a day (a function, not a constant: world.ts imports this module, so its values

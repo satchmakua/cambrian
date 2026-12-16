@@ -5,11 +5,12 @@
  */
 import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { DISCOVERIES } from '../../sim/discoveries';
-import { PLANET_PRESETS } from '../../sim/planetDesign';
-import { scenarioById, SCENARIOS } from '../../sim/scenarios';
+import { scenarioById } from '../../sim/scenarios';
 import { better, readResult, thisWeek, type Challenge, type Result } from '../challenge';
-import { bestiaryOfFile, codexCount, insightOf, parseProfile, serializeProfile, UNLOCKS, useProfile, type Unlock, type UnlockKind } from '../profile';
+import { bestiaryOfFile, codexCount, insightOf, parseProfile, serializeProfile, UNLOCKS, useProfile, type UnlockKind } from '../profile';
 import { FORM_COUNT, formsFound } from '../bestiary';
+import { GOALS } from '../goals';
+import { UNLOCK_USE, unlockName, unlockSays } from '../unlockWords';
 import { Icon } from './icons';
 import { useStore } from '../store';
 import { Row, Toggle } from './panels';
@@ -20,13 +21,6 @@ const GROUPS: { kind: UnlockKind; title: string }[] = [
   { kind: 'extremes', title: 'Planet design' },
   { kind: 'scenario', title: 'Scenarios' },
 ];
-
-function unlockName(u: Unlock): string {
-  if (u.kind === 'planet') return PLANET_PRESETS.find((p) => p.id === u.ref)?.title ?? u.ref;
-  if (u.kind === 'scenario') return SCENARIOS.find((s) => s.id === u.ref)?.title ?? u.ref;
-  if (u.kind === 'extremes') return 'The sliders’ far ends';
-  return u.ref;
-}
 
 const resultWords = (r: Result) => `${r.won ? 'won' : 'lost'} on day ${r.day}, with ${r.found} discover${r.found === 1 ? 'y' : 'ies'}`;
 
@@ -146,33 +140,59 @@ export function CodexPanel({ onPlay, onBestiary }: { onPlay: (c: Challenge) => v
       </section>
 
       <section>
+        <h3>Goals</h3>
+        <p className="codex-note">Each pays its insight once. In a world, the eye on the top bar shows the three to try for next.</p>
+        <ul className="codex-list">
+          {GOALS.map((g) => {
+            const paid = profile.goals.includes(g.id);
+            return (
+              <li key={g.id} className={paid ? 'made' : 'unmade'}>
+                <span className="codex-title">{g.title}</span>
+                <span className="codex-text">{g.asks}</span>
+                <span className="codex-meta">{paid ? 'reached' : `${g.insight} insight`}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section>
         <h3>Unlocks</h3>
         <Row label="Sandbox" hint="Everything open, whatever has been unlocked. Discoveries still count.">
           <Toggle on={profile.sandbox} onChange={(v) => useProfile.getState().setSandbox(v)} label="Sandbox" />
         </Row>
         {GROUPS.map((g) => (
           <div key={g.kind} className="codex-group">
-            <h4>{g.title}</h4>
-            <div className="codex-unlocks">
+            <h4>
+              {g.title} <small>{UNLOCK_USE[g.kind]}</small>
+            </h4>
+            <ul className="codex-unlocks">
               {UNLOCKS.filter((u) => u.kind === g.kind).map((u) => {
                 const open = profile.unlocked.includes(u.id);
                 return (
-                  <button
-                    key={u.id}
-                    className={open ? 'open' : ''}
-                    disabled={open || insight < u.cost}
-                    title={open ? 'unlocked' : insight < u.cost ? `${u.cost} insight: discoveries earn it` : `unlock for ${u.cost} insight`}
-                    onClick={() => useProfile.getState().buy(u.id)}
-                  >
-                    {unlockName(u)} <small>{open ? '✓' : `${u.cost}`}</small>
-                  </button>
+                  <li key={u.id} className={open ? 'open' : ''}>
+                    <b>{unlockName(u)}</b>
+                    <p>{unlockSays(u)}</p>
+                    {open ? (
+                      <span className="codex-yours">yours</span>
+                    ) : (
+                      <button
+                        className={insight < u.cost ? 'plain' : 'primary'}
+                        disabled={insight < u.cost}
+                        title={insight < u.cost ? `${u.cost - insight} more insight to go` : `open it for ${u.cost} insight`}
+                        onClick={() => useProfile.getState().buy(u.id)}
+                      >
+                        {u.cost} <Icon name="insight" />
+                      </button>
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         ))}
         {profile.sandbox && <p className="codex-note">The sandbox is on: everything is open meanwhile.</p>}
-        {!profile.sandbox && profile.earned === 0 && <p className="codex-note">Discoveries earn insight: evolve something no founder could do.</p>}
+        {!profile.sandbox && profile.earned === 0 && <p className="codex-note">Goals and discoveries earn insight. Your first goal: let a creature you have bred into a world.</p>}
       </section>
 
       <section>

@@ -11,6 +11,9 @@
  * world's seed, its id and the moment it was made: a game loaded back and played again counts nothing twice,
  * and neither does a valley replayed bit for bit from the same seed.
  *
+ * Insight is earned by GOALS too (goals.ts): the player's own lines, the bestiary's pages and the scenarios, each
+ * paid once, ever.
+ *
  * It also keeps whether the player has had the guided first game (ui/guide.ts): offered to a fresh profile,
  * never again once it is finished or left.
  *
@@ -26,6 +29,7 @@ import { create } from 'zustand';
 import type { Found } from '../sim/discoveries';
 import { DISCOVERIES, discoveryById } from '../sim/discoveries';
 import { better, readResult } from './challenge';
+import { goalById, type Goal } from './goals';
 import { SESSION_KEY } from './saves';
 import { checkBestiary, recordWorld, type BestiaryEntry } from './bestiary';
 import type { World } from '../sim/world';
@@ -60,6 +64,10 @@ export interface Profile {
   results: Record<string, string>;
   /** the guided first game: still to be offered ('fresh'), or finished or left ('done') */
   guide: GuideMark;
+  /** the goals paid for (goals.ts: each once, ever) */
+  goals: string[];
+  /** the unlock being saved for (null: the cheapest there is) */
+  saving: string | null;
 }
 
 /** Whether the guided first game is still to be offered. */
@@ -70,7 +78,7 @@ export type GuideMark = 'fresh' | 'done';
  *
  * @returns The profile.
  */
-export const emptyProfile = (): Profile => ({ earned: 0, spent: 0, codex: {}, counted: [], unlocked: [], sandbox: false, results: {}, guide: 'fresh' });
+export const emptyProfile = (): Profile => ({ earned: 0, spent: 0, codex: {}, counted: [], unlocked: [], sandbox: false, results: {}, guide: 'fresh', goals: [], saving: null });
 
 /** the most counted keys kept (the oldest let go: a game that old is not played back to the moment) */
 const COUNTED_MAX = 2000;
@@ -191,6 +199,18 @@ export function buy(p: Profile, id: string): Profile | null {
   return { ...p, spent: p.spent + u.cost, unlocked: [...p.unlocked, id] };
 }
 
+/**
+ * The unlock the player is saving for: the one chosen, or the cheapest still locked.
+ *
+ * @param p - The profile.
+ * @returns The unlock, or null when everything is bought.
+ */
+export function savingFor(p: Profile): Unlock | null {
+  const locked = UNLOCKS.filter((u) => !p.unlocked.includes(u.id));
+  const cheapest = locked.reduce<Unlock | null>((a, u) => (a && a.cost <= u.cost ? a : u), null);
+  return locked.find((u) => u.id === p.saving) ?? cheapest;
+}
+
 // --- earning -------------------------------------------------------------------------------------------
 
 /**
@@ -242,6 +262,20 @@ export function earn(p: Profile, f: Found, at: { seed: number; doubled: boolean;
   };
 }
 
+/**
+ * Pay for goals reached (those paid already, and those there are not, are left out).
+ *
+ * @param p - The profile.
+ * @param ids - The goals' ids.
+ * @returns The profile after it, the goals paid, and the insight they gained; null: none to pay.
+ */
+export function payGoals(p: Profile, ids: readonly string[]): { profile: Profile; paid: Goal[]; gained: number } | null {
+  const paid = [...new Set(ids)].filter((id) => !p.goals.includes(id)).map(goalById).filter((g): g is Goal => g !== undefined);
+  if (paid.length === 0) return null;
+  const gained = paid.reduce((n, g) => n + g.insight, 0);
+  return { profile: { ...p, earned: p.earned + gained, goals: [...p.goals, ...paid.map((g) => g.id)] }, paid, gained };
+}
+
 // --- reading and writing -------------------------------------------------------------------------------
 
 const num = (v: unknown, lo = 0, hi = 1e9): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : lo);
@@ -269,6 +303,8 @@ export function checkProfile(v: unknown): Profile {
   }
   if (Array.isArray(o.counted)) out.counted = o.counted.filter((k): k is string => typeof k === 'string' && k.length < 80).slice(-COUNTED_MAX);
   if (Array.isArray(o.unlocked)) out.unlocked = [...new Set(o.unlocked.filter((id): id is string => typeof id === 'string' && UNLOCKS.some((u) => u.id === id)))];
+  if (Array.isArray(o.goals)) out.goals = [...new Set(o.goals.filter((id): id is string => typeof id === 'string' && goalById(id) !== undefined))];
+  if (UNLOCKS.some((u) => u.id === o.saving)) out.saving = o.saving as string;
   out.sandbox = o.sandbox === true;
   if (o.results && typeof o.results === 'object') {
     for (const [week, code] of Object.entries(o.results as Record<string, unknown>)) {
@@ -401,6 +437,10 @@ function keepBestiary(list: readonly BestiaryEntry[]): void {
 interface ProfileStore extends Profile {
   /** count a world's discoveries in (those not yet counted); what each earned, for the banner */
   earnFrom: (found: readonly Found[], at: { seed: number; doubled: boolean; god: boolean }) => (Earning & { found: Found })[];
+  /** pay for goals reached: what each was, for the banner (null: nothing to pay) */
+  payGoals: (ids: readonly string[]) => { paid: Goal[]; gained: number } | null;
+  /** choose what to save for */
+  saveFor: (id: string) => void;
   buy: (id: string) => boolean;
   setSandbox: (on: boolean) => void;
   record: (code: string) => void;
@@ -415,7 +455,7 @@ interface ProfileStore extends Profile {
   replaceBestiary: (list: BestiaryEntry[]) => void;
 }
 
-const current = (s: Profile): Profile => ({ earned: s.earned, spent: s.spent, codex: s.codex, counted: s.counted, unlocked: s.unlocked, sandbox: s.sandbox, results: s.results, guide: s.guide });
+const current = (s: Profile): Profile => ({ earned: s.earned, spent: s.spent, codex: s.codex, counted: s.counted, unlocked: s.unlocked, sandbox: s.sandbox, results: s.results, guide: s.guide, goals: s.goals, saving: s.saving });
 
 export const useProfile = create<ProfileStore>((set, get) => {
   const apply = (p: Profile) => {
@@ -448,6 +488,12 @@ export const useProfile = create<ProfileStore>((set, get) => {
       if (made.length) apply(p);
       return made;
     },
+    payGoals: (ids) => {
+      const r = payGoals(current(get()), ids);
+      if (r) apply(r.profile);
+      return r && { paid: r.paid, gained: r.gained };
+    },
+    saveFor: (saving) => apply({ ...current(get()), saving }),
     buy: (id) => {
       const p = buy(current(get()), id);
       if (p) apply(p);

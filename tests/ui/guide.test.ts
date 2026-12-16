@@ -74,8 +74,12 @@ describe('the guide’s steps', () => {
     expect(run.step).toBe('chronicle');
     // read, then put away (or moved on from)
     expect(advance(run, seen({ view: 'world', chronicle: GUIDE_YEAR }))).toBe(run);
-    expect(moveOn(run).step).toBe('end');
+    expect(moveOn(run).step).toBe('insight');
     run = advance(run, seen({ view: 'world', chronicle: null }));
+    expect(run.step).toBe('insight');
+    // what it earned is spent, or left for later: the player moves on
+    expect(advance(run, seen({ view: 'world', chronicle: null }))).toBe(run);
+    run = moveOn(run);
     expect(run.step).toBe('end');
     expect(moveOn(run)).toBe(run);
   });

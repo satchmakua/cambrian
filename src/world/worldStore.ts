@@ -520,6 +520,12 @@ interface WorldUi {
   /** the breeder sent its creature here to be released: the World opens with the release card up */
   arriving: boolean;
   setArriving: (v: boolean) => void;
+  /** the goals card is open (GoalsCard.tsx) */
+  goalsOpen: boolean;
+  setGoalsOpen: (v: boolean) => void;
+  /** the goals put aside for others, the latest last (until the page closes) */
+  passedGoals: readonly string[];
+  passGoal: (id: string) => void;
   /** the stars over the player's own lines are shown */
   marks: boolean;
   setMarks: (v: boolean) => void;
@@ -888,6 +894,10 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   },
   arriving: false,
   setArriving: (arriving) => set({ arriving }),
+  goalsOpen: false,
+  setGoalsOpen: (goalsOpen) => set({ goalsOpen }),
+  passedGoals: [],
+  passGoal: (id) => set((s) => ({ passedGoals: [...s.passedGoals.filter((x) => x !== id), id] })),
   marks: true,
   setMarks: (marks) => set({ marks }),
   takeHome: (id) => {

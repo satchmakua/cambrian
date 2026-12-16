@@ -19,7 +19,7 @@
  */
 import * as THREE from 'three';
 import type { Phenotype } from '../engine/grow';
-import { wingSpanFactor } from '../sim/traits';
+import { wingSpanFactor } from '../engine/lift';
 import { projectToSurface } from './bodyField';
 import { surfacePrims, type SkinSurface } from './mouthLine';
 import { trunkRise } from './rig';

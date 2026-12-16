@@ -20,6 +20,10 @@ import { TierPill, gradedClass } from './TierPill';
 import { ShareCard } from './ShareCard';
 import { wasLetIn } from '../sim/lines';
 import { YourLines } from './YourLines';
+import { GoalsCard, InsightBar } from './GoalsCard';
+import { reached, sightOf } from '../ui/goals';
+import { insightOf, savingFor } from '../ui/profile';
+import { unlockName } from '../ui/unlockWords';
 import { useWorldUi, getWorld, populate, RELEASE_N, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
 import { livingWords, statsOf } from '../sim/stats';
 import { StatSheet } from '../ui/StatSheet';
@@ -436,7 +440,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
   // discoveries: each the world makes is counted into the player's codex (once: see ui/profile.ts) and said
   // for a while — those made in the last day or two one by one (as moments, where they are shown), any older
   // (a pass of time, a save opened that this browser never saw) in one line together
-  const [foundNews, setFoundNews] = useState<{ key: string; title: string; text: string; gained: number; first: boolean; id?: number }[]>([]);
+  const [foundNews, setFoundNews] = useState<{ key: string; title: string; text: string; gained: number; first: boolean; id?: number; goal?: boolean }[]>([]);
   const foundSeen = useRef(-1);
   useEffect(() => {
     const found = snap?.found;
@@ -459,6 +463,46 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     if (older.length) news.unshift({ key: `older:${w.time}`, title: older.length === 1 ? discoveryById(older[0].found.id)?.title ?? 'A discovery' : `${older.length} discoveries`, text: older.length === 1 ? older[0].found.text : someOf(older.map((m) => discoveryById(m.found.id)?.title ?? m.found.id)), gained: older.reduce((n, m) => n + m.gained, 0), first: older.some((m) => m.first), id: undefined });
     setFoundNews((l) => [...l, ...news].slice(-3));
   }, [snap?.found, holdsMoment]);
+  // goals (ui/goals.ts): each one reached pays its insight once, and is said as a discovery is
+  const judged = useRef(0);
+  useEffect(() => {
+    const now = performance.now();
+    if (!snap || now - judged.current < 1000) return;
+    judged.current = now;
+    const p = useProfile.getState();
+    const made = p.payGoals(reached(p, sightOf(getWorld(), p.bestiary, snap.lines)));
+    if (!made) return;
+    const after = useProfile.getState();
+    const next = savingFor(after);
+    const spend = next && insightOf(after) >= next.cost ? ` Enough to open: ${unlockName(next)}.` : '';
+    const title = made.paid.length === 1 ? made.paid[0].title : `${made.paid.length} goals`;
+    const text = `${made.paid.length === 1 ? 'reached.' : `${someOf(made.paid.map((g) => g.title))}.`}${spend}`;
+    setFoundNews((l) => [...l, { key: `goal:${made.paid.map((g) => g.id).join()}`, title, text, gained: made.gained, first: false, goal: true }].slice(-3));
+  }, [snap]);
+  // the goals card: one card at a time in the middle of the screen; and up by itself the first time a player who
+  // has never earned anything comes to a world (not in the guided game, which comes to it at its end)
+  const goalsOpen = useWorldUi((s) => s.goalsOpen);
+  useEffect(() => {
+    if (!goalsOpen) return;
+    setPassOpen(false);
+    setReleasing(false);
+    if (useWorldUi.getState().chronicle) useWorldUi.getState().dismissChronicle();
+  }, [goalsOpen]);
+  const otherCard = passOpen || releasing || !!chron || !!ff;
+  useEffect(() => {
+    if (otherCard) useWorldUi.getState().setGoalsOpen(false);
+  }, [otherCard]);
+  useEffect(() => {
+    const p = useProfile.getState();
+    if (arrived || p.earned > 0 || useGuide.getState().run || (import.meta.env.DEV && location.search)) return;
+    try {
+      if (localStorage.getItem(GOALS_SHOWN) === '1') return;
+      localStorage.setItem(GOALS_SHOWN, '1');
+    } catch {
+      return;
+    }
+    useWorldUi.getState().setGoalsOpen(true);
+  }, [arrived]);
   // the bestiary (ui/bestiary.ts): every species this world has had, written into the player's profile a few
   // seconds apart as the world runs, and once more as the view closes
   const noted = useRef(0);
@@ -696,6 +740,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           </button>
         </div>
         <div className="releases">
+          <InsightBar />
           <button className={`menu-btn${sound ? ' active' : ''}`} aria-pressed={sound} aria-label="Sound" onClick={() => setSound(!sound)} title={`sound ${sound ? 'on' : 'off'}: the sound of the place you look at (wind, water, birds, insects, frogs), a few notes of music, and the creatures' own calls`}>
             <Icon name={sound ? 'sound' : 'mute'} />
           </button>
@@ -844,11 +889,21 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
         <div className={`found-news${moment ? ' lifted' : ''}`}>
           {foundNews.map((n) => (
             <div key={n.key} className="found-news-item">
-              <b>Discovery</b> <span className="found-title">{n.title}</span> — {n.text}
+              <b>{n.goal ? 'Goal' : 'Discovery'}</b> <span className="found-title">{n.title}</span> — {n.text}
               <small>
                 {n.gained > 0 ? ` +${n.gained} insight` : ''}
                 {n.first ? ' · new to your codex' : ''}
               </small>
+              {n.goal && (
+                <button
+                  onClick={() => {
+                    useWorldUi.getState().setGoalsOpen(true);
+                    setFoundNews((l) => l.filter((x) => x.key !== n.key));
+                  }}
+                >
+                  goals
+                </button>
+              )}
               {n.id !== undefined && (
                 <button
                   onClick={() => {
@@ -937,6 +992,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       )}
 
 
+      {goalsOpen && snap && !otherCard && <GoalsCard time={snap.time} onClose={() => useWorldUi.getState().setGoalsOpen(false)} />}
       {passOpen && !ff && (
         <div className="pass-card">
           <div className="critter-head">
@@ -1199,6 +1255,9 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     </div>
   );
 }
+
+/** whether the goals card has been shown by itself, once */
+const GOALS_SHOWN = 'cambrian.goals.shown';
 
 /** The scene as it is now, saved as a picture (photo mode's S). */
 function saveStill(): void {

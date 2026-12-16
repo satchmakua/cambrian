@@ -1,7 +1,7 @@
 /**
  * The guided first game (G5): a new player's first ten minutes, walked through in order. Breed three
  * generations; take the creature to the valley and let it in; watch it meet a hunter; pass a year; read
- * what the year did. A step that waits on chance (the hunter) can be moved past, and the guide can be left
+ * what the year did; spend the insight it earned. A step that waits on chance (the hunter) can be moved past, and the guide can be left
  * at any step. Once it is finished or left it is not offered again (the profile's `guide`, kept across
  * games) unless it is asked for in the settings.
  *
@@ -15,8 +15,8 @@ import { encodeGenome } from '../engine/share';
 import { DAY_LENGTH, YEAR_DAYS, type World } from '../sim/model';
 
 /** A step of the guided first game. */
-export type GuideStep = 'breed' | 'world' | 'release' | 'hunter' | 'pass' | 'chronicle' | 'end';
-export const GUIDE_STEPS: readonly GuideStep[] = ['breed', 'world', 'release', 'hunter', 'pass', 'chronicle', 'end'];
+export type GuideStep = 'breed' | 'world' | 'release' | 'hunter' | 'pass' | 'chronicle' | 'insight' | 'end';
+export const GUIDE_STEPS: readonly GuideStep[] = ['breed', 'world', 'release', 'hunter', 'pass', 'chronicle', 'insight', 'end'];
 
 /** how many generations are bred before the creature goes to the valley */
 export const GUIDE_GENERATIONS = 3;
@@ -94,9 +94,10 @@ function stepOn(run: GuideRun, seen: GuideSeen): GuideRun {
       return seen.chronicle !== null && seen.chronicle >= GUIDE_YEAR * 0.99 ? { ...run, step: 'chronicle' } : run;
     case 'chronicle':
       // (read, and put away)
-      return seen.chronicle === null ? { ...run, step: 'end' } : run;
+      return seen.chronicle === null ? { ...run, step: 'insight' } : run;
     default:
-      // (the hunter is moved past by the card, once one is seen, or by the player; the end, by the player)
+      // (the hunter is moved past by the card, once one is seen, or by the player; insight and the end, by the
+      // player)
       return run;
   }
 }
