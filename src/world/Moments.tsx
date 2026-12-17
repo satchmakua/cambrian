@@ -29,6 +29,9 @@ export function whenWords(t: number): string {
   return `year ${yearNumber(t)}, day ${((dayNumber(t) - 1) % YEAR_DAYS) + 1}`;
 }
 
+/** from this time-warp up, only a discovery or one of the player's own lines slows time to watch it */
+export const STOP_FROM = 100;
+
 /**
  * The moments as they come, one at a time: the one showing (null: none), how to wave it on, and whether a
  * moment (by its key) is showing or waiting to be.
@@ -55,7 +58,10 @@ export function useLiveMoments(time: number | undefined, epoch: number): { momen
       slowedFrom.current = null;
       return;
     }
-    if (ui.running && ui.speed > 1) {
+    // (at the fastest speeds a world makes a species every minute or so: only a discovery, or news of the
+    // player's own, stops it; the rest are shown as it runs)
+    const worth = ui.speed < STOP_FROM || m.kind === 'discovery' || m.yours;
+    if (ui.running && ui.speed > 1 && worth) {
       if (slowedFrom.current === null) slowedFrom.current = ui.speed;
       ui.setSpeed(1);
     }

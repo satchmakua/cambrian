@@ -10,6 +10,7 @@ import { crossover } from '../engine/crossover';
 import { encodeGenome } from '../engine/share';
 import { mix32, unitHash } from '../engine/rng';
 import { mutate } from '../engine/mutate';
+import { lifeClock, mutationRate } from './model';
 import { aName, ALGAE_ENERGY, bodyOf, canStand, CORPSE_LIFE, FRUIT_ENERGY, GRASS_ENERGY, DECIDE_EVERY, growthOf, GUILD_SHARE, guildOf, HATCH_TIME, liveCount, log, MUTATION_CHANCE, RARE, RARE_HUNTER, softPop, SPECIES_SHARE, speciesById, WORLD_MUTATION, type Creature, type DeathCause, type Egg, type Species, type World } from './model';
 import { fitOf, holdDiet, speciesFor, successorOf, variant } from './species';
 import { counted, pluralOf } from './names';
@@ -426,7 +427,7 @@ export function breed(w: World, a: Creature, m: Creature | null): void {
     let genome = m && m.genome !== a.genome ? crossover(a.genome, m.genome, mix32(w.seed, w.stepCount, a.id, i, 0xc4)) : a.genome;
     const species = sp;
     const egg = !!m && t.oviparous;
-    if (w.rng() < MUTATION_CHANCE * w.god.mutation) {
+    if (w.rng() < MUTATION_CHANCE * mutationRate(w)) {
       const from = genome;
       genome = mutate(genome, mix32(w.seed, w.stepCount, a.id, i), i, WORLD_MUTATION);
       holdDiet(genome, from, unitHash(w.seed, w.stepCount, a.id, i, 0xd1e7));
@@ -455,7 +456,7 @@ export function breed(w: World, a: Creature, m: Creature | null): void {
         mother: a.id,
         generation: a.generation + 1,
         laidAt: w.time,
-        hatchAt: w.time + HATCH_TIME * (0.85 + 0.3 * w.rng()),
+        hatchAt: w.time + (HATCH_TIME * (0.85 + 0.3 * w.rng())) / lifeClock(w),
         nest,
         water: w.surface.height(a) < w.surface.level(a),
       });

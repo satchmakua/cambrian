@@ -7,7 +7,7 @@ import { BREATHES_AIR } from './traits';
 import { distance as morphDistance } from '../engine/morphospace';
 import { unitHash } from '../engine/rng';
 import type { Place } from './surface';
-import { AIRBORNE, canStand, cellCenter, cellOf, DAY_LENGTH, DECIDE_EVERY, descriptorOf, growthOf, MATE_FIT, MATE_LIKENESS, nearby, ROOST_REACH, SCENT, SOAR_BANK, SOAR_LIFT, SOAR_MASS, UPKEEP, type Action, type Creature, type Plant, type World } from './model';
+import { AIRBORNE, canStand, cellCenter, cellOf, DAY_LENGTH, DECIDE_EVERY, descriptorOf, growthOf, lifeClock, MATE_FIT, MATE_LIKENESS, nearby, ROOST_REACH, SCENT, SOAR_BANK, SOAR_LIFT, SOAR_MASS, UPKEEP, type Action, type Creature, type Plant, type World } from './model';
 import { breed, die, roomToBreed } from './population';
 import { act } from './motion';
 import { conspicuity, showiness, weatherCost } from './selection';
@@ -55,8 +55,10 @@ export function preysOn(a: Creature, b: Creature): boolean {
  */
 export function live(w: World, c: Creature, dt: number): void {
   const t = c.traits;
-  c.age += dt;
-  c.breedCooldown -= dt;
+  // (a Quick world's lives go by faster: model.ts lifeClock)
+  const life = dt * lifeClock(w);
+  c.age += life;
+  c.breedCooldown -= life;
   const growth = growthOf(c);
   const asleep = c.action === 'sleep';
 

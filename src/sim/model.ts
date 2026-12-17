@@ -30,6 +30,29 @@ export const MEAT_ENERGY = 1; // corpses store energy directly
 export const GRASS_REGROW = 0.0032; // logistic rate (/s)
 export const FRUIT_REGROW = 0.028; // fruit per second per bush
 export const CORPSE_LIFE = 120; // s before a carcass is gone
+/** A Quick world's pace (World.pace): how much faster its lives go by, and how much more often a birth mutates. */
+export const QUICK = { life: 2, mutation: 2 };
+
+/**
+ * How many times as fast a world's lives go by: 1 at their own pace.
+ *
+ * @param w - The world.
+ * @returns The factor.
+ */
+export function lifeClock(w: World): number {
+  return w.pace === 'quick' ? QUICK.life : 1;
+}
+
+/**
+ * How many times as often a birth mutates, by a world's pace and its god mode's dial together.
+ *
+ * @param w - The world.
+ * @returns The factor.
+ */
+export function mutationRate(w: World): number {
+  return w.god.mutation * (w.pace === 'quick' ? QUICK.mutation : 1);
+}
+
 export const HATCH_TIME = 84; // s an egg takes to hatch (~a third of a day)
 export const EGG_ENERGY = 30; // what a raided egg is worth
 /** The hard population cap (a rendering budget, not an ecological limit). */
@@ -503,6 +526,12 @@ export interface World {
    * has made none saves as it always did)
    */
   found?: FoundState;
+  /**
+   * how fast its lives go by (absent: at their own pace). A Quick world's animals age, grow up, breed again
+   * and hatch `QUICK.life` times as fast, and are born mutated `QUICK.mutation` times as often: more
+   * generations to the year, and more to choose from in each, so its species split within a sitting.
+   */
+  pace?: 'quick';
   history: HistorySample[];
   historyTimer: number;
   fieldTimer: number;

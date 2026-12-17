@@ -5,7 +5,7 @@
  *
  *   load  { json, epoch }   the world as it holds it now — when the valley opens, and whenever the page
  *                           changed the world itself (a release, a god act, a game loaded)
- *   step  { steps, epoch }  run on this many steps
+ *   step  { steps, epoch, dt }  run on this many steps, of `dt` (the world's own step if absent)
  *
  * and is answered with a frame after each, tagged with its epoch: a frame from before the page's latest
  * load is of a world the page has since changed, and the page drops it.
@@ -24,7 +24,7 @@ function answer(ep: number, ms = 0): void {
   (self as DedicatedWorkerGlobalScope).postMessage({ type: 'frame', epoch: ep, frame, ms }, [frame.grass.buffer, frame.algae.buffer]);
 }
 
-self.onmessage = (e: MessageEvent<{ type: 'load'; json: string; epoch: number } | { type: 'step'; steps: number; epoch: number }>) => {
+self.onmessage = (e: MessageEvent<{ type: 'load'; json: string; epoch: number } | { type: 'step'; steps: number; epoch: number; dt?: number }>) => {
   const m = e.data;
   try {
     if (m.type === 'load') {
@@ -35,7 +35,7 @@ self.onmessage = (e: MessageEvent<{ type: 'load'; json: string; epoch: number } 
     } else if (m.type === 'step') {
       if (!W || m.epoch !== epoch) return; // (a run asked of a world since replaced)
       const t0 = performance.now();
-      for (let i = 0; i < m.steps; i++) stepWorld(W);
+      for (let i = 0; i < m.steps; i++) stepWorld(W, m.dt);
       answer(m.epoch, performance.now() - t0);
     }
   } catch (err) {

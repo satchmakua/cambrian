@@ -56,6 +56,8 @@ interface Wire {
   g?: string;
   /** a planet: a kind's id, or its nine sliders in DESIGN_KEYS order */
   p?: string | number[];
+  /** 1: a Quick world */
+  q?: 1;
 }
 
 const sameCast = (a: readonly CastEntry[], b: readonly CastEntry[]): boolean => a.length === b.length && a.every((e, i) => e.kind === b[i].kind && e.count === b[i].count && e.look === b[i].look && e.genome === b[i].genome);
@@ -89,6 +91,7 @@ function worldPart(s: GameSetup): GameSetup {
   } else out.ecosystem = s.ecosystem;
   if (s.capacity !== undefined) out.capacity = s.capacity;
   if (s.planet) out.planet = { ...s.planet };
+  if (s.pace) out.pace = s.pace;
   return out;
 }
 
@@ -119,6 +122,7 @@ export function worldCode(setup: GameSetup): string {
   if (s.capacity !== undefined) wire.n = s.capacity;
   if (s.scenario) wire.g = s.scenario;
   if (s.planet) wire.p = presetOf(s.planet)?.id ?? DESIGN_KEYS.map((k) => s.planet![k]);
+  if (s.pace) wire.q = 1;
   return WORLD_PREFIX + toBase64Url(JSON.stringify(wire));
 }
 
@@ -174,7 +178,11 @@ export function readWorldCode(code: string): GameSetup {
     throw damaged('it was cut short or mistyped');
   }
   if (!isObj(wire) || !finite(wire.s)) throw damaged('it holds no world');
-  const ask: { worldSeed: number; ecosystem?: Ecosystem; cast?: CastEntry[]; capacity?: number; scenario?: string; planet?: PlanetDesign } = { worldSeed: wire.s };
+  const ask: { worldSeed: number; ecosystem?: Ecosystem; cast?: CastEntry[]; capacity?: number; scenario?: string; planet?: PlanetDesign; pace?: 'quick' } = { worldSeed: wire.s };
+  if (wire.q !== undefined) {
+    if (wire.q !== 1) throw damaged('its pace is unreadable');
+    ask.pace = 'quick';
+  }
   if (wire.e !== undefined) {
     if (!ECOSYSTEMS.includes(wire.e as Ecosystem)) throw damaged('its wildlife is unreadable');
     ask.ecosystem = wire.e as Ecosystem;
@@ -265,5 +273,6 @@ export function worldFacts(setup: GameSetup): string[] {
   const out = [sc ? `“${sc.title}”, ${s.planet ? 'on' : 'in'} ${place.charAt(0).toLowerCase()}${place.slice(1)}` : place, `seed ${s.worldSeed}`];
   if (!sc) out.push(s.cast ? `a cast of its own (${s.cast.length} ${s.cast.length === 1 ? 'kind' : 'kinds'}, ${s.cast.reduce((n, e) => n + e.count, 0)} animals)` : WILDLIFE[s.ecosystem]);
   out.push(`room for ${s.capacity ?? CAPACITIES[0]}`);
+  if (s.pace) out.push('at a quick pace');
   return out;
 }

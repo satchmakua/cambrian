@@ -66,6 +66,7 @@ interface SavedWorld {
   levers?: World['levers'];
   scenario?: World['scenario'];
   found?: World['found'];
+  pace?: World['pace'];
 }
 
 /**
@@ -121,6 +122,8 @@ export function saveWorld(w: World): string {
     scenario: w.scenario,
     // (last, and only once one is made: a world without has the save it always had)
     ...(w.found ? { found: w.found } : {}),
+    // (likewise a world at its own pace)
+    ...(w.pace ? { pace: w.pace } : {}),
   };
   return JSON.stringify(out);
 }
@@ -203,6 +206,7 @@ export function loadWorld(json: string): World {
   if (s.levers) w.levers = { warmth: s.levers.warmth, rain: s.levers.rain, events: s.levers.events.map((e) => ({ ...e })), ...(s.levers.sea !== undefined ? { sea: s.levers.sea } : {}), ...(s.levers.seaNow !== undefined ? { seaNow: s.levers.seaNow } : {}) };
   applySea(w, false);
   w.scenario = s.scenario ? { ...s.scenario } : null;
+  if (s.pace === 'quick') w.pace = 'quick';
   if (s.found) w.found = { list: s.found.list.map((f) => ({ ...f })), ...(s.found.lands ? { lands: [...s.found.lands] } : {}) };
   // (a world saved before god mode runs itself)
   if (s.god) w.god = { on: !!s.god.on, mutation: Number.isFinite(s.god.mutation) ? s.god.mutation : 1, immigration: s.god.immigration !== false, forced: s.god.forced ? { ...s.god.forced } : null };

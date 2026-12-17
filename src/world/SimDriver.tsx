@@ -12,8 +12,22 @@ import type { World } from '../sim/world';
 import { getWorld, useWorldUi, bumpVersion, setHost } from './worldStore';
 import { pageHost, workerHost, type SimHost } from './simHost';
 import { capsuled } from './Actors';
+import { STEP } from '../sim/world';
+import { FAST_STEP } from '../sim/fastForward';
 
-const MAX_STEPS_PER_FRAME = 90;
+/**
+ * The most steps a frame may ask for: what the longest frame counted (FRAME_MOST real seconds) holds at the
+ * warp asked, and never fewer than 90. A slower frame than that drops the rest, as a slow machine must.
+ */
+const FRAME_MOST = 0.1;
+const LEAST_STEPS = 90;
+/**
+ * From this time-warp up the world is stepped at a fast pass's coarse step (sim/fastForward.ts FAST_STEP),
+ * which a machine keeps up with half as hard again: up to it, at its own, as the fingerprint knows it.
+ */
+export const COARSE_FROM = 250;
+/** how long (real s) the time-warp actually reached is averaged over */
+const ACHIEVED_OVER = 2;
 
 /**
  * Steps the world each frame by real time times the time-warp, keeps the HUD's snapshot fresh, and tells the
@@ -24,6 +38,8 @@ export function SimDriver({ look }: { look?: (w: World, dt: number) => void }): 
   const scene = useThree((s) => s.scene);
   const snapTimer = useRef(0);
   const lastShape = useRef('');
+  // (how far the world's clock has really gone, against the real time: the warp reached)
+  const reach = useRef({ t: NaN, real: 0, warp: 0 });
   // the valley is stepped in a worker (the page draws from a mirror of its world), or — where no worker
   // can run, or a dev page asks with ?worker=0 — by the page, as it always was
   const host = useMemo(() => {
@@ -43,8 +59,17 @@ export function SimDriver({ look }: { look?: (w: World, dt: number) => void }): 
     const { running, speed, refresh } = useWorldUi.getState();
     const w = getWorld();
     look?.(w, dtRaw);
-    const dt = Math.min(dtRaw, 0.1);
-    if (running) host.advance(dt * speed, MAX_STEPS_PER_FRAME);
+    const dt = Math.min(dtRaw, FRAME_MOST);
+    const step = speed >= COARSE_FROM ? FAST_STEP : STEP;
+    if (running) host.advance(dt * speed, Math.max(LEAST_STEPS, Math.ceil((FRAME_MOST * speed) / step)), step);
+    // the warp reached: the world's clock against the real one, smoothed (none while it is held)
+    const r = reach.current;
+    if (!running || !Number.isFinite(r.t) || w.time < r.t) r.warp = 0;
+    else if (dtRaw > 0) {
+      const k = Math.min(1, dtRaw / ACHIEVED_OVER);
+      r.warp += ((w.time - r.t) / dtRaw - r.warp) * k;
+    }
+    r.t = w.time;
     // re-render the actor list when births/deaths change the cast
     const shape = `${w.creatures.length}:${w.creatures[w.creatures.length - 1]?.id ?? 0}:${w.corpses.length}:${w.corpses[w.corpses.length - 1]?.id ?? 0}:${w.eggs.length}:${w.eggs[0]?.id ?? 0}`;
     if (shape !== lastShape.current) {
@@ -55,6 +80,8 @@ export function SimDriver({ look }: { look?: (w: World, dt: number) => void }): 
     if (snapTimer.current > 0.25) {
       snapTimer.current = 0;
       refresh();
+      const reached = Math.round(reach.current.warp);
+      if (useWorldUi.getState().reached !== reached) useWorldUi.setState({ reached });
       if (import.meta.env.DEV) {
         (window as unknown as { __worldScene?: unknown }).__worldScene = scene;
         (window as unknown as { __worldInfo?: unknown }).__worldInfo = {

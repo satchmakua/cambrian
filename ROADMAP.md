@@ -2468,8 +2468,8 @@ six widen the worlds.
   - The Wings slider breeds fliers. It scores the lift wings give (`engine/lift.ts`)
     where it counted wings: over 30 generations, 27 of 56 lines that could not fly do
     (2 before), and all 10 that could still do (none before).
-- [ ] **P4 — Evolution you can watch in one sitting.** At 48×, fifteen minutes rarely
-  shows a new species.
+- [x] **P4 — Evolution you can watch in one sitting.** (Dec 16, 2026) A sitting now shows
+  species arising, at the faster speeds or at a Quick pace.
   - Faster speeds: 100× and 250×, using the coarse step fast passes already use
     (`sim/fastForward.ts`), where the sim worker keeps up; the speed control says when the
     machine cannot.
@@ -2480,6 +2480,16 @@ six widen the worlds.
   - A **time-lapse** for a species: its form at intervals from founder to now, as a strip
     of portraits on the species card and as a short morph clip (the share card's clip
     machinery).
+  - Measured (`.notes/look/sitting.ts` is not shipped; the figures are 15 real minutes on
+    seeds 1, 2 and 3): at 48× a Natural valley made 1 to 2 new species, the first after 6
+    to 14 minutes. At 100× it made 12 to 15, the first after 3 to 7; at 250× 73 to 162.
+    A Quick valley at 48× made 14 to 27, the first after 1 to 4 minutes.
+  - Built: 100× on the world's own step, 250× on the coarse step (`SimDriver.tsx`
+    `COARSE_FROM`), and the active speed shows the warp really reached when it is short of
+    the one asked for. The Quick pace (`World.pace`, `QUICK` in `sim/model.ts`) ages,
+    matures and hatches twice as fast and mutates twice as often; off, the fingerprint is
+    unchanged. From 100× only discoveries and the player's lines stop time for a moment.
+    The species card plays its line's bodies one into the next, and opens its clip.
 - [ ] **P5 — A world that keeps living.** Close the tab, come back tomorrow, and find out
   what happened.
   - On opening a saved world, the page reads how long it was closed and runs that many
