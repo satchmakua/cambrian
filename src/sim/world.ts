@@ -22,7 +22,7 @@
 
 // (the simulation is split by concern — model, species, population, behaviour, motion, fields — and this
 // module steps it; every name the game reads is exported here, as it always was)
-export { AIRBORNE, aName, bodyOf, climate, climateOf, COURT_TIME, DAY_LENGTH, dayNumber, dayPhase, dryNow, growthOf, isNight, leverSnow, liveCount, log, MAX_POP, nearby, seasonal, seasonOf, skyNow, SPECIATION_DIST, speciesById, SPLIT_DIST, STEP, YEAR_DAYS, yearNumber, yearPhase } from './model';
+export { AIRBORNE, aName, bodyOf, climate, climateOf, COURT_TIME, DAY_LENGTH, dayNumber, dayPhase, dryNow, growthOf, isNight, leverSnow, lifeClock, liveCount, log, MAX_POP, nearby, seasonal, seasonOf, skyNow, QUICK, SPECIATION_DIST, speciesById, SPLIT_DIST, STEP, YEAR_DAYS, yearNumber, yearPhase } from './model';
 export type { Action, Corpse, Creature, DeathCause, DeathTally, Egg, FilmFrame, Forced, HistorySample, LeverEvent, LeverEventKind, Levers, Plant, Season, Species, SpreadSample, TrendSample, World, WorldEvent } from './model';
 export { fitOf, lineRoot, TREND_EVERY, TREND_MAX } from './species';
 export { boostSpecies, bredFromHere, breedNow, cloneCreature, killCreature, release, takeHome } from './population';

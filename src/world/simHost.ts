@@ -15,10 +15,10 @@ import { applyFrame, genomeTable, type Frame } from '../sim/replica';
 /** Whoever steps the world: the page itself, or a worker with the page holding its mirror. */
 export interface SimHost {
   /**
-   * run the world on by `seconds` of sim time (as much of it as this frame allows: a backlog past
-   * `maxSteps` is dropped, as a slow machine's is)
+   * run the world on by `seconds` of sim time, in steps of `dt` (as much of it as this frame allows: a
+   * backlog past `maxSteps` is dropped, as a slow machine's is)
    */
-  advance(seconds: number, maxSteps: number): void;
+  advance(seconds: number, maxSteps: number, dt?: number): void;
   /** the page changed its world, or put another in its place: the host goes on from it */
   invalidate(): void;
   /** where the steps are taken */
@@ -40,8 +40,10 @@ function stepClock() {
   const runs: { ms: number; steps: number }[] = [];
   let seen = 0, ms = 0, steps = 0;
   return {
-    add(t: number, n: number) {
+    add(t: number, n: number, dt = STEP) {
       if (n <= 0) return;
+      // (counted in steps of the world's own: a coarse step is that many of them)
+      n = Math.round((n * dt) / STEP);
       seen += n;
       if (seen <= WARM) return;
       runs.push({ ms: t, steps: n });
@@ -71,18 +73,18 @@ export function pageHost(world: () => World): SimHost {
     where: 'page',
     cost,
     rate: clock.rate,
-    advance(seconds, maxSteps) {
+    advance(seconds, maxSteps, dt = STEP) {
       acc += seconds;
       let n = 0;
       const t0 = performance.now();
-      while (acc >= STEP && n < maxSteps) {
-        stepWorld(world());
-        acc -= STEP;
+      while (acc >= dt && n < maxSteps) {
+        stepWorld(world(), dt);
+        acc -= dt;
         n++;
       }
       cost.ms += performance.now() - t0;
       cost.steps += n;
-      clock.add(performance.now() - t0, n);
+      clock.add(performance.now() - t0, n, dt);
       if (n === maxSteps) acc = 0; // falling behind: drop the backlog
     },
     invalidate() {},
@@ -116,6 +118,7 @@ export function workerHost(world: () => World, onFrame: () => void): SimHost | n
   // (how long the worker's own steps take: the steps of the run out, and what it said they took)
   const clock = stepClock();
   let out = 0;
+  let outDt = STEP;
   const fail = () => {
     if (failed) return;
     worker.terminate();
@@ -125,7 +128,7 @@ export function workerHost(world: () => World, onFrame: () => void): SimHost | n
     const m = e.data;
     if (m.type === 'error') return fail();
     if (failed || m.epoch !== epoch) return; // (of a world the page has since changed)
-    clock.add(m.ms ?? 0, out);
+    clock.add(m.ms ?? 0, out, outDt);
     out = 0;
     waiting = false;
     const t0 = performance.now();
@@ -153,17 +156,18 @@ export function workerHost(world: () => World, onFrame: () => void): SimHost | n
     },
     cost,
     rate: () => (failed ? failed.rate() : clock.rate()),
-    advance(seconds, maxSteps) {
-      if (failed) return failed.advance(seconds, maxSteps);
+    advance(seconds, maxSteps, dt = STEP) {
+      if (failed) return failed.advance(seconds, maxSteps, dt);
       if (stale) load();
       acc += seconds;
       if (waiting) return; // (one run out at a time: what accrues meanwhile goes in the next)
-      const steps = Math.min(Math.floor(acc / STEP), maxSteps);
+      const steps = Math.min(Math.floor(acc / dt), maxSteps);
       if (steps <= 0) return;
-      acc = steps === maxSteps ? 0 : acc - steps * STEP;
-      worker.postMessage({ type: 'step', steps, epoch });
+      acc = steps === maxSteps ? 0 : acc - steps * dt;
+      worker.postMessage({ type: 'step', steps, epoch, dt });
       cost.steps += steps;
       out = steps;
+      outDt = dt;
       waiting = true;
     },
     invalidate() {

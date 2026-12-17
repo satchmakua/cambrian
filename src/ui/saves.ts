@@ -60,6 +60,8 @@ export interface GameSetup {
    * planet are the week's, set above.
    */
   challenge?: string;
+  /** how fast its lives go by: 'quick' (sim/model.ts QUICK), absent at their own pace */
+  pace?: 'quick';
 }
 
 export const DEFAULT_SETUP: GameSetup = { worldSeed: 1, ecosystem: 'standard' };
@@ -253,6 +255,8 @@ export function checkSetup(v: unknown): GameSetup {
   if (sc && (planet || !sc.planetOnly)) out.scenario = sc.id;
   if (planet) out.planet = planet;
   if (typeof v.challenge === 'string' && WEEK.test(v.challenge) && out.scenario) out.challenge = v.challenge;
+  // (the weekly challenge is played at the same pace by everyone: its own)
+  if (v.pace === 'quick' && !out.challenge) out.pace = 'quick';
   return out;
 }
 

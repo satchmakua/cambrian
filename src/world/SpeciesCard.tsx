@@ -3,9 +3,11 @@
  * founder (in portraits, words and trait trends), where it lives, what it eats and what eats it, and
  * what its members die of, over time.
  */
-import { type ReactElement, useMemo } from 'react';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { lineFilm, thinned } from '../sim/moments';
+import { Morph } from './Moments';
 import { speciesProfile, type Relation, type SpeciesProfile } from '../sim/evolution';
-import { bodyOf, dayNumber, type TrendSample, type FilmFrame } from '../sim/world';
+import { bodyOf, dayNumber, lifeClock, speciesById, type TrendSample, type FilmFrame } from '../sim/world';
 import { TEMPER_KEYS, type Temper } from '../engine/genome';
 import { ENDS, tells, temperMoves, wakingDay } from '../sim/temper';
 import { usePortrait } from '../viewer/portrait';
@@ -13,7 +15,7 @@ import { getWorld } from './worldStore';
 import { usePanel } from './usePanel';
 import { kindWords, lifeWords } from './speciesWords';
 import { speciesTier } from '../sim/rarity';
-import { statsOfBody } from '../sim/stats';
+import { statsOf } from '../sim/stats';
 import { StatSheet } from '../ui/StatSheet';
 import { TierPill, gradedClass } from './TierPill';
 import { Icon } from '../ui/menu/icons';
@@ -216,8 +218,59 @@ function FilmFrameView({ f }: { f: FilmFrame }) {
   );
 }
 
+/** how many of a line's bodies its time-lapse shows, and how long each (ms) */
+const LAPSE_FRAMES = 12;
+const LAPSE_STEP = 750;
+
+/**
+ * Its line over time: its bodies at intervals from its line's first founder to now, as a strip, and played
+ * one into the next. `onClip` opens the share card to record it as a clip.
+ */
+function TimeLapse({ id, at, onClip }: { id: number; at: number; onClip?: (id: number) => void }) {
+  const [playing, setPlaying] = useState(0);
+  // (read again at each reading of the world: `at` is its clock)
+  const frames = useMemo(() => {
+    const sp = speciesById(getWorld(), id);
+    return sp ? thinned(lineFilm(getWorld(), sp), LAPSE_FRAMES) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, at]);
+  // (another species: back to the strip)
+  useEffect(() => setPlaying(0), [id]);
+  if (frames.length < 2) return null;
+  const first = frames[0], last = frames[frames.length - 1];
+  return (
+    <>
+      <h4 className="lapse-head">
+        Its line, over time
+        <button className="mini" onClick={() => setPlaying(playing + 1)} title="its bodies, one into the next, from its line’s first founder to now" aria-label="Play its line">
+          <Icon name="play" />
+        </button>
+        {onClip && (
+          <button className="mini" onClick={() => onClip(id)} title="record it as a clip, to save or send" aria-label="Make a clip of its line">
+            <Icon name="film" />
+          </button>
+        )}
+      </h4>
+      {playing > 0 && (
+        <div className="time-lapse">
+          <Morph key={playing} frames={frames} step={LAPSE_STEP} />
+        </div>
+      )}
+      <div className="film">
+        {frames.map((f) => (
+          <FilmFrameView key={`${f.t}:${f.gen}`} f={f} />
+        ))}
+      </div>
+      <p className="quiet">
+        Day {dayNumber(first.t)} to day {dayNumber(last.t)}
+        {last.gen > first.gen ? `, ${last.gen - first.gen} generations` : ''}.
+      </p>
+    </>
+  );
+}
+
 /** A species' card: its portrait, its numbers, its line, its temperament, and what can be done with it. */
-export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdopt, onPlague, onRange, onSpread }: { id: number; at: number; onClose: () => void; onPick: (id: number) => void; onFollow: (id: number) => void; onBoost?: (id: number, n: number) => void; onAdopt?: (id: number, on: boolean) => void; onPlague?: (id: number) => void; onRange?: (id: number) => void; onSpread?: (id: number) => void }): ReactElement | null {
+export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdopt, onPlague, onRange, onSpread, onClip }: { id: number; at: number; onClose: () => void; onPick: (id: number) => void; onFollow: (id: number) => void; onBoost?: (id: number, n: number) => void; onAdopt?: (id: number, on: boolean) => void; onPlague?: (id: number) => void; onRange?: (id: number) => void; onSpread?: (id: number) => void; onClip?: (id: number) => void }): ReactElement | null {
   // (moved and folded at will, like the census)
   const panel = usePanel('species-card');
   // (read again on every snapshot of the world: `at` is its clock)
@@ -312,20 +365,11 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
         </p>
       )}
 
-      {p.film.length > 1 && (
-        <>
-          <h4>Its body, over the generations</h4>
-          <div className="film">
-            {p.film.map((f) => (
-              <FilmFrameView key={`${f.t}`} f={f} />
-            ))}
-          </div>
-        </>
-      )}
+      <TimeLapse id={p.id} at={at} onClip={onClip} />
 
       {/* (its typical body's, with a tick where its founder's stood) */}
       <h4>Its stats{changed && <small> · the tick is its founder</small>}</h4>
-      <StatSheet stats={statsOfBody(bodyOf(p.now).phenotype)} against={changed ? statsOfBody(bodyOf(p.founder).phenotype) : null} than="its founder" />
+      <StatSheet stats={statsOf(bodyOf(p.now).traits, lifeClock(getWorld()))} against={changed ? statsOf(bodyOf(p.founder).traits, lifeClock(getWorld())) : null} than="its founder" />
 
       <h4>Its life</h4>
       <p>{lifeWords(p)}.</p>

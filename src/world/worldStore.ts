@@ -91,7 +91,9 @@ export function getWorld(): World {
  * @returns The world.
  */
 export function worldFromSetup(setup: GameSetup): World {
-  return setup.planet ? createPlanet(specOf(setup.worldSeed, setup.planet), setup.capacity) : createWorld(setup.worldSeed >>> 0, setup.capacity);
+  const w = setup.planet ? createPlanet(specOf(setup.worldSeed, setup.planet), setup.capacity) : createWorld(setup.worldSeed >>> 0, setup.capacity);
+  if (setup.pace === 'quick') w.pace = 'quick';
+  return w;
 }
 
 /**
@@ -457,6 +459,8 @@ interface WorldUi {
   epoch: number;
   running: boolean;
   speed: number;
+  /** the time-warp the world has actually been run at, lately (0: held, or not yet measured) */
+  reached: number;
   selected: number | null;
   follow: boolean;
   /** mood icons over the creatures (asleep, courting, alarmed, hunting) */
@@ -749,6 +753,7 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   epoch: 0,
   running: true,
   speed: 1,
+  reached: 0,
   selected: null,
   follow: false,
   emotes: useSettings.getState().gameplay.moods,

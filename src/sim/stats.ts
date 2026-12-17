@@ -82,9 +82,10 @@ export const STAT: Record<StatId, StatInfo> = {
  * A body's stats, from its traits.
  *
  * @param t - Its traits.
+ * @param life - How many times as fast its world's lives go by (model.ts lifeClock: 1, or a Quick world's).
  * @returns The stats.
  */
-export function statsOf(t: Traits): Stats {
+export function statsOf(t: Traits, life = 1): Stats {
   const swimmer = t.locomotion === 'swim' || t.locomotion === 'drift';
   // (as motion.ts moves it: a swimmer at its own pace, a body of both worlds as well as
   // it swims, and a land animal only wades, kept to the shallows)
@@ -98,7 +99,7 @@ export function statsOf(t: Traits): Stats {
     strength: t.attack,
     toughness: t.maxHealth / (1 - t.defense),
     stamina: t.maxEnergy / t.metabolism / DAY,
-    lifespan: t.lifespan / DAY,
+    lifespan: t.lifespan / DAY / life,
     // (a pair that lays eggs lays one more than a litter: population.ts `breed`)
     young: t.litter + (t.oviparous ? 1 : 0),
   };

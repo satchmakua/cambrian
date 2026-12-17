@@ -1671,6 +1671,29 @@ button.go:hover:not(:disabled) {
   font-size: 11.5px;
 }
 
+/* the speeds, close set: six of them in the room four had */
+.world-bar .seg.speeds button {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* (a Quick world, said beside the clock) */
+.world .clock .pace {
+  margin-left: 8px;
+  padding: 0 7px 1px;
+  border: 1px solid var(--gold-rim);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* (the warp this machine reaches, in the place of the one asked for, where it falls short of it) */
+.world-bar .seg.speeds button.short {
+  border-color: #c97a52;
+  background: linear-gradient(180deg, #ffd2a8, #f2a06a);
+}
+
 /* the insight there is, on the bar: an eye, how much toward what is being saved for, and a gauge under it */
 .world-bar .insight-bar {
   position: relative;
@@ -2895,10 +2918,10 @@ button.go:hover:not(:disabled) {
   }
 }
 
-/* (a planet's clock is longer: below 1600 px its bar keeps to one row without the title) */
+/* (below 1600 px the bar keeps to one row without the title, and without the clock's day or night) */
 @media (max-width: 1600px) {
-  .world.on-planet .world-bar h1,
-  .world.on-planet .clock .sky {
+  .world .world-bar h1,
+  .world .clock .sky {
     display: none;
   }
 }
@@ -4519,6 +4542,31 @@ section > .opt-row:last-child {
 .species-card button.link.gone {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.species-card .lapse-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.species-card .lapse-head .mini:first-of-type {
+  margin-left: auto;
+}
+
+/* (its line played one body into the next: the moment's morph, the card's width) */
+.species-card .time-lapse .morph,
+.species-card .time-lapse .morph-frames {
+  width: 100%;
+  height: 170px;
+}
+
+.species-card .time-lapse .morph {
+  margin-bottom: 8px;
+}
+
+.species-card .time-lapse .morph-frames {
+  height: 150px;
 }
 
 .species-card .film {

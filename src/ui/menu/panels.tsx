@@ -515,6 +515,7 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
   const [cast, setCast] = useState<CastEntry[]>(() => castOf('standard'));
   const [castOpen, setCastOpen] = useState(false);
   const [capacity, setCapacity] = useState<number>(CAPACITIES[0]);
+  const [quick, setQuick] = useState(false);
   const [scenario, setScenario] = useState<string>('');
   // a valley, or a planet of the player's design
   const [kindOfWorld, setKindOfWorld] = useState<'valley' | 'planet'>('valley');
@@ -537,8 +538,8 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
   const [confirm, setConfirm] = useState(false);
   // the world as the page stands, and the one it was sent (null: none): the page says so while they are the same
   const setupNow = useMemo<GameSetup>(
-    () => ({ worldSeed, ecosystem, ...(edited ? { cast } : {}), ...(capacity !== CAPACITIES[0] ? { capacity } : {}), ...(sc ? { scenario: sc.id } : {}), ...(planet ? { planet: design } : {}) }),
-    [worldSeed, ecosystem, edited, cast, capacity, sc, planet, design],
+    () => ({ worldSeed, ecosystem, ...(edited ? { cast } : {}), ...(capacity !== CAPACITIES[0] ? { capacity } : {}), ...(sc ? { scenario: sc.id } : {}), ...(planet ? { planet: design } : {}), ...(quick ? { pace: 'quick' as const } : {}) }),
+    [worldSeed, ecosystem, edited, cast, capacity, sc, planet, design, quick],
   );
   const [sent, setSent] = useState<GameSetup | null>(null);
   const asSent = useMemo(() => sent !== null && worldCode(setupNow) === worldCode(sent), [sent, setupNow]);
@@ -554,6 +555,7 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
       setEcosystem(s.ecosystem);
       setCast(s.cast ? s.cast.map((e) => ({ ...e })) : castOf(s.ecosystem));
       setCapacity(s.capacity ?? CAPACITIES[0]);
+      setQuick(s.pace === 'quick');
       // (the guided first game is played in the starter valley: a world that was sent is the one to see now,
       // and to see first, where this machine can draw it)
       setGuided(false);
@@ -585,6 +587,7 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
     setEcosystem('standard');
     setCast(castOf('standard'));
     setCapacity(CAPACITIES[0]);
+    setQuick(false);
     setWorldSeed(randomSeed() % 100000);
     setStartIn('breed');
     setGuided(true);
@@ -701,6 +704,9 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
           <Choice<'valley' | 'planet'> label="World" value={kindOfWorld} options={[{ v: 'valley', label: 'A valley' }, { v: 'planet', label: 'A planet' }]} onChange={chooseWorld} />
         </Row>
         {planet && <PlanetDesigner design={design} seed={worldSeed} onChange={setDesign} lent={sent?.planet ? presetOf(sent.planet)?.id : undefined} />}
+        <Row label="Pace" hint={quick ? 'Lives go by twice as fast and young are born changed twice as often: new species within minutes.' : 'Lives at their own pace: a new species takes a while to watch for (100× and 250× hurry it).'}>
+          <Choice<'natural' | 'quick'> label="Pace" value={quick ? 'quick' : 'natural'} options={[{ v: 'natural', label: 'Natural' }, { v: 'quick', label: 'Quick' }]} onChange={(v) => setQuick(v === 'quick')} />
+        </Row>
         <Row label="Scenario" hint={sc ? sc.goal : `A free ${place}: no goal but what you make of it.`}>
           <select
             value={scenario}

@@ -27,7 +27,7 @@ import { unlockName } from '../ui/unlockWords';
 import { useWorldUi, getWorld, populate, RELEASE_N, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
 import { livingWords, statsOf } from '../sim/stats';
 import { StatSheet } from '../ui/StatSheet';
-import { DAY_LENGTH, YEAR_DAYS, bodyOf, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
+import { DAY_LENGTH, YEAR_DAYS, bodyOf, lifeClock, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
 import { temperOf, temperWords } from '../sim/temper';
 import { genomeOfMorphotype } from '../engine/random';
 import { MUTATION_DIAL, bloom, cull, forceWeather, glut, heal, makeBreed, setGodMode, setImmigration, setMutation, smite } from '../sim/god';
@@ -53,7 +53,10 @@ import { REPLAY } from './planet/Ranges';
 import { askView } from './planet/GlobeCamera';
 import { Icon, type IconName } from '../ui/menu/icons';
 
-const SPEEDS = [1, 4, 16, 48];
+/** the time-warps on offer (from COARSE_FROM up, at a fast pass's coarser step: SimDriver.tsx) */
+const SPEEDS = [1, 4, 16, 48, 100, 250];
+/** a warp reached under this share of the one asked for is said on the bar */
+const SHORT_OF = 0.8;
 
 /** Passing time: the spans offered at a click, and how much of each unit may be asked for (a century) */
 type PassUnit = 'days' | 'seasons' | 'years';
@@ -205,8 +208,17 @@ function Bar({ label, v, color }: { label: string; v: number; color: string }) {
  * chronicle.
  */
 export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu, onStatus }: { founder: Genome; lineageRoot?: Genome | null; onExit: () => void; onAdopt: (g: Genome) => void; onMenu?: () => void; onStatus?: (s: StageStatus) => void }): ReactElement {
-  const running = useWorldUi((s) => s.running);
   const speed = useWorldUi((s) => s.speed);
+  const running = useWorldUi((s) => s.running);
+  // (the warp this machine really reaches, said once a speed has had a few seconds to settle)
+  const warp = useWorldUi((s) => s.reached);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    const t = setTimeout(() => setSettled(true), 4000);
+    return () => clearTimeout(t);
+  }, [speed, running]);
+  const short = settled && running && speed >= 48 && warp > 0 && warp < speed * SHORT_OF;
   const follow = useWorldUi((s) => s.follow);
   const snap = useWorldUi((s) => s.snapshot);
   const emotes = useWorldUi((s) => s.emotes);
@@ -719,17 +731,24 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
         </nav>
         {snap && (
           <div className="clock">
-            <b title={`a year ${snap.hemispheres ? 'on the planet' : 'in the valley'} is ${YEAR_DAYS} days, three to a season`}>Year {snap.year}</b> <span className="day">day {snap.day}</span> <span className="season">{snap.hemispheres ? <span className="hemi" title="the seasons are half a year apart north and south of the equator">{capital(snap.hemispheres.north)} in the north, {snap.hemispheres.south} in the south</span> : snap.season}{snap.dry > 0 && <span className="dry" title="a dry year: fewer showers, and the grass and the fruit come back slower"> · {snap.dry > 0.8 ? 'drought' : 'dry year'}</span>}</span>{snap.weather && <span className="weather"><Icon name={snap.weather === 'overcast' ? 'cloud' : snap.weather.includes('snow') ? 'snow' : 'rain'} /> {snap.weather}</span>} <span>{clock(snap.phase)}</span> <span className="sky"><Icon name={snap.night ? 'moon' : 'sun'} /> {snap.night ? 'night' : 'day'}</span>
+            <b title={`a year ${snap.hemispheres ? 'on the planet' : 'in the valley'} is ${YEAR_DAYS} days, three to a season`}>Year {snap.year}</b> <span className="day">day {snap.day}</span> <span className="season">{snap.hemispheres ? <span className="hemi" title="the seasons are half a year apart north and south of the equator">{capital(snap.hemispheres.north)} in the north, {snap.hemispheres.south} in the south</span> : snap.season}{snap.dry > 0 && <span className="dry" title="a dry year: fewer showers, and the grass and the fruit come back slower"> · {snap.dry > 0.8 ? 'drought' : 'dry year'}</span>}</span>{snap.weather && <span className="weather"><Icon name={snap.weather === 'overcast' ? 'cloud' : snap.weather.includes('snow') ? 'snow' : 'rain'} /> {snap.weather}</span>} <span>{clock(snap.phase)}</span> <span className="sky"><Icon name={snap.night ? 'moon' : 'sun'} /> {snap.night ? 'night' : 'day'}</span>{getWorld().pace === 'quick' && <span className="pace" title="a Quick world: lives go by twice as fast, and young are born changed twice as often">quick</span>}
           </div>
         )}
         <div className="transport">
           <button className="menu-btn" onClick={() => setRunning(!running)} title={running ? 'hold time still (Space)' : 'let time run (Space)'} aria-label={running ? 'Pause' : 'Run'}>
             <Icon name={running ? 'pause' : 'play'} />
           </button>
-          <div className="seg" role="radiogroup" aria-label="Speed">
+          <div className="seg speeds" role="radiogroup" aria-label="Speed">
             {SPEEDS.map((s) => (
-              <button key={s} role="radio" aria-checked={speed === s} className={speed === s ? 'active' : ''} onClick={() => setSpeed(s)}>
-                {s}×
+              <button
+                key={s}
+                role="radio"
+                aria-checked={speed === s}
+                className={`${speed === s ? 'active' : ''}${speed === s && short ? ' short' : ''}`}
+                onClick={() => setSpeed(s)}
+                title={speed === s && short ? `this machine runs the ${home} at about ${warp}× here, not ${s}×: ${s >= 250 ? 'a pass of time gets there quicker' : 'try a slower speed, or a pass of time'}` : SPEED_SAYS(s)}
+              >
+                {speed === s && short ? `≈${warp}×` : `${s}×`}
               </button>
             ))}
           </div>
@@ -1189,7 +1208,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           </dl>
           {/* (what its body can do; a young one's, once it is grown) */}
           <h4 className="stat-head">{sel.adult ? 'Stats' : 'Stats, once grown'}</h4>
-          <StatSheet stats={statsOf(sel.traits)} />
+          <StatSheet stats={statsOf(sel.traits, lifeClock(getWorld()))} />
           <Lineage genome={sel.genome} speciesId={sel.speciesId} />
           <div className="critter-actions">
             <button className={follow ? 'active' : ''} onClick={() => setFollow(!follow)}>{follow ? 'following' : 'follow'}</button>
@@ -1241,7 +1260,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
 
       {sharing && snap && <ShareCard preferred={card ?? snap.selected?.speciesId ?? null} onFollow={followOne} onClose={() => setSharing(false)} />}
 
-      {snap && card !== null && <SpeciesCard id={card} at={snap.time} onClose={() => setCard(null)} onPick={setCard} onFollow={followOne} onBoost={boost} onAdopt={(id, on) => useWorldUi.getState().adoptLine(id, on)} onPlague={(id) => godAct((w) => startEvent(w, 'plague', id))} {...(planet ? { onRange: (id: number) => (useWorldUi.getState().setRanges(true), useWorldUi.getState().setRangeOf(id), seeFromAbove(id)), onSpread: replaySpread } : {})} />}
+      {snap && card !== null && <SpeciesCard id={card} at={snap.time} onClose={() => setCard(null)} onPick={setCard} onFollow={followOne} onBoost={boost} onAdopt={(id, on) => useWorldUi.getState().adoptLine(id, on)} onPlague={(id) => godAct((w) => startEvent(w, 'plague', id))} onClip={() => setSharing(true)} {...(planet ? { onRange: (id: number) => (useWorldUi.getState().setRanges(true), useWorldUi.getState().setRangeOf(id), seeFromAbove(id)), onSpread: replaySpread } : {})} />}
 
       {snap && (
         <footer className="journal">
@@ -1254,6 +1273,18 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       )}
     </div>
   );
+}
+
+/**
+ * What a speed is, for its button: how long a year takes at it.
+ *
+ * @param s - The time-warp.
+ * @returns The words.
+ */
+function SPEED_SAYS(s: number): string {
+  const sec = (DAY_LENGTH * YEAR_DAYS) / s;
+  const year = sec >= 90 ? `${Math.round(sec / 60)} minutes` : `${Math.round(sec)} seconds`;
+  return `${s}×: a year goes by in ${year}${s >= 250 ? ', at a coarser step (a fast pass’s)' : ''}`;
 }
 
 /** whether the goals card has been shown by itself, once */

@@ -37,6 +37,8 @@ export interface NewGameOptions {
   planet?: PlanetDesign;
   /** the weekly challenge this game is (its seed, scenario and planet given above) */
   challenge?: string;
+  /** how fast its lives go by (absent: at their own pace) */
+  pace?: 'quick';
   startIn: GameView;
   /** played with the guided first game (ui/guide.ts) */
   guided?: boolean;
@@ -61,7 +63,7 @@ export function founderFor(seed: number, kind: string | null, symmetry: Symmetry
  * @returns The set-up.
  */
 function setupOf(o: NewGameOptions): GameSetup {
-  return { worldSeed: o.worldSeed >>> 0, ecosystem: o.ecosystem, ...(o.cast ? { cast: o.cast.map((e) => ({ ...e })) } : {}), ...(o.capacity ? { capacity: o.capacity } : {}), ...(o.scenario ? { scenario: o.scenario } : {}), ...(o.planet ? { planet: { ...o.planet } } : {}), ...(o.challenge && o.scenario ? { challenge: o.challenge } : {}) };
+  return { worldSeed: o.worldSeed >>> 0, ecosystem: o.ecosystem, ...(o.cast ? { cast: o.cast.map((e) => ({ ...e })) } : {}), ...(o.capacity ? { capacity: o.capacity } : {}), ...(o.scenario ? { scenario: o.scenario } : {}), ...(o.planet ? { planet: { ...o.planet } } : {}), ...(o.challenge && o.scenario ? { challenge: o.challenge } : {}), ...(o.pace === 'quick' && !o.challenge ? { pace: 'quick' as const } : {}) };
 }
 
 /**

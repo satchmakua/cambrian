@@ -17,7 +17,8 @@ card lets your creature go: the camera follows it in, a gold star marks it and a
 young, and **Your lines** counts how many live and how far each has drifted from the one
 you let go. Every creature has **stats** to read (speed, strength, toughness, stamina,
 sight and more, each set against every other animal), and each of a litter says what it
-gains and what it loses. Three **goals** are always open in a world. They pay insight,
+gains and what it loses. A world runs at up to 250×, and a **Quick** one lives at twice the
+pace, so new species arise within minutes. Three **goals** are always open in a world. They pay insight,
 which opens new kinds of animal, planets and scenarios.
 
 ![Sixteen of the thirty body plans the genome grows: a cat, a dog, a deer, a bear, a hawk, a songbird, a dragon, a wyvern, a crocodile, a spider, an insect, a crab, an octopus, a shark, a tortoise and a ratite](docs/img/creatures.jpg)
