@@ -84,7 +84,10 @@ laid over it), or as a short clip of its line changing, recorded by the browser 
   orthographic proportions, scale bars) and a face close-up, an x-ray skeleton, an inspector, a
   motion preview (walk / run / eat / sleep), and the **type specimens**: every morphotype side by side.
 - **World.** Release creatures into a living ecosystem: a lake, meadows that yellow where herds
-  graze, fruit-bearing woods, day and night, seasons, weather and dry years. Every creature's diet,
+  graze, fruit-bearing woods, day and night, seasons, weather and dry years. The plants are grown
+  from genes too: each world grows its own eleven species of tree, conifer, fruit bush and
+  ground cover from its seed (broadleaves and palms beside glass spires, coils and glowing
+  bladders), so no two worlds share a forest. Every creature's diet,
   speed, senses, weapons, armour, and how well it swims, walks and flies, are read off its anatomy;
   it eats, sleeps, flees, hunts, mates and dies. Mates mix their genes; a species is a population,
   and splits when its members fall into two groups that stay apart. Bodies that are badly made are
@@ -201,7 +204,8 @@ when it finds them slow. Capture pages (`?seed=`, `?world=1`, `?bare=1` and the 
 ## Layout
 
 ```
-src/engine/   # pure, dependency-free: rng, genome, random, grow, mutate, selection, lineage, share
+src/engine/   # pure, dependency-free: rng, genome, random, grow, mutate, selection, lineage, share;
+              # the plants' genome, growth, plans and mutation, and each world's flora (flora.ts)
 src/sim/      # pure, deterministic ecosystem: terrain, traits-from-anatomy, the world step (world.ts
               # over model / species / population / behaviour / motion / fields), selection, levers,
               # scenarios, god mode, saves, and the mirror the view draws from (replica.ts)

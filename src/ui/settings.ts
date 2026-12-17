@@ -250,6 +250,20 @@ export interface RenderQuality {
   /** grass tufts and flowers scattered over the valley */
   grass: number;
   flowers: number;
+  /**
+   * ferns, reeds and toadstools scattered under the valley's trees and along its shore
+   */
+  understory: number;
+  /**
+   * grown plants are drawn in full within this distance of the camera (bu), coarse past
+   * it
+   */
+  plantNear: number;
+  /**
+   * grown plants in their light material, for a weak graphics chip (no gloss or leaf
+   * cells)
+   */
+  plantLite: boolean;
   /** rain streaks / snowflakes */
   precipitation: number;
   /** midges and butterflies, as a fraction of the full swarm */
@@ -286,7 +300,13 @@ export interface RenderQuality {
   stagePost: PostLevel;
 }
 
-const FULL = { grass: 17000, flowers: 900, precipitation: 9000, stars: 2500 };
+const FULL = {
+  grass: 17000,
+  flowers: 900,
+  understory: 1400,
+  precipitation: 9000,
+  stars: 2500,
+};
 
 /**
  * The render budgets the graphics options call for.
@@ -302,6 +322,9 @@ export function qualityOf(g: GraphicsOptions): RenderQuality {
     shadowMap: g.shadows ? (g.renderScale >= 1.5 ? 2048 : 1024) : 0,
     grass: Math.round(FULL.grass * g.vegetation),
     flowers: Math.round(FULL.flowers * g.vegetation),
+    understory: Math.round(FULL.understory * g.vegetation),
+    plantNear: detail === 'high' ? 70 : detail === 'medium' ? 52 : 30,
+    plantLite: detail === 'low',
     precipitation: Math.round(FULL.precipitation * g.weather),
     ambient: g.weather,
     stars: Math.round(FULL.stars * (0.4 + 0.6 * g.weather)),
