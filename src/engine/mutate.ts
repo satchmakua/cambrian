@@ -169,7 +169,24 @@ function applyWebDrift(g: Genome, rng: Rng, rates: MutationRates): void {
   }
 }
 
-function jitter(rng: Rng, v: number, bound: readonly [number, number], rate: number, sigma: number): number {
+/**
+ * A point mutation of a gene: with chance `rate`, a Gaussian step of `sigma` times the
+ * gene's whole range, clamped to its bounds (creatures' and plants' genes alike).
+ *
+ * @param rng - The random source.
+ * @param v - The gene.
+ * @param bound - Its bounds.
+ * @param rate - The chance it moves.
+ * @param sigma - How far it moves, as a share of its range.
+ * @returns The gene.
+ */
+export function jitter(
+  rng: Rng,
+  v: number,
+  bound: readonly [number, number],
+  rate: number,
+  sigma: number,
+): number {
   if (rng() >= rate) return v;
   const [min, max] = bound;
   return clamp(v + gaussian(rng) * sigma * (max - min), bound);
@@ -185,7 +202,24 @@ function jitterInt(rng: Rng, v: number, bound: readonly [number, number], rate: 
  * three times in five: a fox's litter held a worm curled up on a sliver of a trunk.
  */
 const SCALE_STEP = 3.4;
-function jitterScale(rng: Rng, v: number, bound: readonly [number, number], rate: number, sigma: number): number {
+/**
+ * A point mutation of a scale gene (see SCALE_STEP): a log-normal step, clamped to its
+ * bounds.
+ *
+ * @param rng - The random source.
+ * @param v - The gene.
+ * @param bound - Its bounds.
+ * @param rate - The chance it moves.
+ * @param sigma - How far it moves, as a share of itself.
+ * @returns The gene.
+ */
+export function jitterScale(
+  rng: Rng,
+  v: number,
+  bound: readonly [number, number],
+  rate: number,
+  sigma: number,
+): number {
   if (rng() >= rate) return v;
   return clamp(v * Math.exp(gaussian(rng) * sigma * SCALE_STEP), bound);
 }
@@ -545,7 +579,7 @@ function clampInt(v: number, bound: readonly [number, number]): number {
  * @param rng - The random source.
  * @returns The sample.
  */
-function gaussian(rng: Rng): number {
+export function gaussian(rng: Rng): number {
   let u = 0;
   let v = 0;
   while (u === 0) u = rng();

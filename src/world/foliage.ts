@@ -1,20 +1,22 @@
 /**
- * Foliage — crowns and bushes that read as masses of leaves rather than faceted gems.
+ * Foliage: the sightline cut every leafy thing shares, the wind's clock, and the leafy
+ * crown material.
  *
- * Geometry: overlapping lobes, each a subdivided sphere pushed in and out by a smooth noise so the
- * outline is clumpy, with SOFT normals (a blend of the lobe's own outward direction and the whole
- * crown's) — a crown is lit like one soft volume, the old flat-shaded facets read as cut glass.
+ * The cut keeps the follow camera's view of its creature clear: leaves on the sightline
+ * are left out, in a tunnel that widens toward the creature (`FOLIAGE_CUT`,
+ * `SIGHT_CUT_GLSL`, `withSightCut`). The grown plants (plantLook.ts) and the fruit
+ * bushes' berries use it.
  *
- * Material (a MeshStandardMaterial patched in onBeforeCompile; instance colour still carries each
- * tree's own green and the season's tint):
- *   - leaf clusters: a world-space voronoi of leaf cells, each its own shade, with dark gaps between
- *     them (anti-aliased: the pattern fades to its mean once a cell nears a pixel);
+ * The crown material (a MeshStandardMaterial patched in onBeforeCompile; instance colour
+ * carries each tree's own green and the season's tint):
+ *   - leaf clusters: a world-space voronoi of leaf cells, each its own shade, with dark
+ *     gaps between them (anti-aliased: the pattern fades to its mean once a cell nears a
+ *     pixel);
  *   - self-shadow: darker toward the underside and the core of the crown;
  *   - translucency: a soft yellow-green glow at grazing angles, as leaves lit from behind;
  *   - wind: the crown sways, more toward its top, each tree on its own phase.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const FOLIAGE_TIME = { value: 0 };
 
@@ -81,107 +83,6 @@ export function withSightCut(m: THREE.Material): THREE.Material {
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (sightCut(vCutW)) discard;');
   };
   return m;
-}
-
-function hash3(x: number, y: number, z: number): number {
-  let h = Math.imul(Math.floor(x) | 0, 0x27d4eb2d) ^ Math.imul(Math.floor(y) | 0, 0x165667b1) ^ Math.imul(Math.floor(z) | 0, 0x1b873593);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-function vnoise3(x: number, y: number, z: number): number {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  const fx = x - ix, fy = y - iy, fz = z - iz;
-  const u = (t: number) => t * t * (3 - 2 * t);
-  const ux = u(fx), uy = u(fy), uz = u(fz);
-  let v = 0;
-  for (let k = 0; k < 8; k++) {
-    const dx = k & 1, dy = (k >> 1) & 1, dz = (k >> 2) & 1;
-    const w = (dx ? ux : 1 - ux) * (dy ? uy : 1 - uy) * (dz ? uz : 1 - uz);
-    v += w * hash3(ix + dx, iy + dy, iz + dz);
-  }
-  return v;
-}
-
-/**
- * A clumpy crown from lobes [x, y, z, r]: lumpy subdivided spheres with soft, crown-wide normals.
- *
- * @param lobes - The lobes, as [x, y, z, r].
- * @param lumpy - How lumpy they are.
- * @param detail - How finely they are subdivided.
- * @returns The crown.
- */
-export function crownGeometry(lobes: readonly (readonly [number, number, number, number])[], lumpy = 0.18, detail = 2): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const v = new THREE.Vector3(), nl = new THREE.Vector3(), nc = new THREE.Vector3();
-  for (const [cx, cy, cz, r] of lobes) {
-    const g0 = new THREE.IcosahedronGeometry(1, detail);
-    const g = g0.index ? g0.toNonIndexed() : g0;
-    const pos = g.getAttribute('position') as THREE.BufferAttribute;
-    const nrm = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).normalize();
-      // push the lobe's surface in and out by a smooth noise (two octaves), so its outline clumps
-      const n = vnoise3(v.x * 2.3 + cx * 3, v.y * 2.3 + cy * 3, v.z * 2.3 + cz * 3) * 0.7 + vnoise3(v.x * 5.1, v.y * 5.1, v.z * 5.1) * 0.3;
-      const rr = r * (1 + lumpy * (n - 0.5) * 2);
-      const p = v.clone().multiplyScalar(rr).add(new THREE.Vector3(cx, cy, cz));
-      pos.setXYZ(i, p.x, p.y, p.z);
-      // soft normal: the lobe's outward direction blended with the whole crown's
-      nl.copy(v);
-      nc.copy(p).normalize();
-      nl.multiplyScalar(0.45).addScaledVector(nc, 0.55).normalize();
-      nrm.set([nl.x, nl.y, nl.z], i * 3);
-    }
-    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-    parts.push(g);
-  }
-  const g = mergeGeometries(parts, false) ?? parts[0];
-  for (const p of parts) if (p !== g) p.dispose();
-  return g;
-}
-
-/**
- * A conifer: stacked drooping tiers, each a cone whose skirt is ragged (alternating long and short
- * boughs), with soft normals.
- *
- * @param radial - How many sides each tier has (fewer for one seen from far off).
- * @returns The conifer.
- */
-export function coniferGeometry(radial = 22): THREE.BufferGeometry {
-  const tiers: [number, number, number][] = [
-    [1.05, 1.3, 0.0],
-    [0.9, 1.2, 0.5],
-    [0.74, 1.1, 1.0],
-    [0.56, 1.0, 1.48],
-    [0.38, 0.9, 1.92],
-  ];
-  const parts: THREE.BufferGeometry[] = [];
-  for (const [r, h, y] of tiers) {
-    const g0 = new THREE.ConeGeometry(r, h, radial, 2, false);
-    const g = g0.index ? g0.toNonIndexed() : g0;
-    const pos = g.getAttribute('position') as THREE.BufferAttribute;
-    const nrm = new Float32Array(pos.count * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      const a = Math.atan2(v.x, v.z);
-      const skirt = 1 - (v.y + h / 2) / h; // 1 at the rim, 0 at the tip
-      // a softly ragged skirt (bough tips pushed out a little, unevenly) that droops at the rim
-      const bough = 1 + 0.09 * skirt * (Math.sin(a * 5 + y * 7) * 0.6 + Math.sin(a * 11 + y * 3) * 0.4);
-      v.x *= bough;
-      v.z *= bough;
-      v.y -= 0.12 * skirt * skirt * r;
-      v.y += y + h / 2;
-      pos.setXYZ(i, v.x, v.y, v.z);
-      const n = new THREE.Vector3(v.x, r * 0.55, v.z).normalize();
-      nrm.set([n.x, n.y, n.z], i * 3);
-    }
-    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-    parts.push(g);
-  }
-  const g = mergeGeometries(parts, false) ?? parts[0];
-  for (const p of parts) if (p !== g) p.dispose();
-  return g;
 }
 
 /**

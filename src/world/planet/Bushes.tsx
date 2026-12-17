@@ -1,6 +1,8 @@
 /**
- * What grows and lies on a planet's ground, drawn where the simulation has it: each fruit bush (its fruit
- * showing as it ripens and is eaten), each carcass (shrinking as it is eaten and rots), each egg.
+ * What grows and lies on a planet's ground, drawn where the simulation has it: each fruit
+ * bush, of a species of the planet's own flora (engine/flora.ts) chosen by how warm its
+ * ground is, its fruit showing where its species hangs it as it ripens and is eaten; each
+ * carcass (shrinking as it is eaten and rots); each egg.
  *
  * Only the bushes the planet's curve doesn't hide are sent to be drawn, the far ones in a coarser shape
  * (plantsSeen.ts).
@@ -9,18 +11,25 @@ import { type ReactElement, useEffect, useLayoutEffect, useMemo, useRef } from '
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { withAir } from '../../viewer/airShader';
-import { heightOn, levelOn, type PlanetGround } from '../../sim/planetGround';
+import { floraOf } from '../../engine/flora';
+import { unitHash } from '../../engine/rng';
+import { heightOn, levelOn, tempOn, type PlanetGround } from '../../sim/planetGround';
 import { anyTangent, cross, normalize, turn, type Vec3 } from '../../sim/sphere';
 import type { World } from '../../sim/world';
 import type { PlanetSurface } from '../../sim/planetSurface';
+import { useQuality } from '../../ui/settings';
+import { disposeLooks, plantLooks } from '../plantField';
+import { plantMaterial } from '../plantLook';
+import { BUSH_TALL } from '../ValleyPlants';
 import { PICK_EVERY, PICK_MOVE, PLANT_NEAR, pickPlants, picked, sendPicked, type Picked } from './plantsSeen';
+import { PlanetPlants, planetLookAt, plantWarmth } from './planetPlants';
 
 const O = new THREE.Object3D();
 const BASIS = new THREE.Matrix4();
 const VX = new THREE.Vector3();
 const VY = new THREE.Vector3();
 const VZ = new THREE.Vector3();
-const C = new THREE.Color();
+const UP = new THREE.Vector3();
 
 /**
  * Set `O` standing at the unit vector p, `rise` bu above its ground (or floating, under the water there),
@@ -50,14 +59,27 @@ const seaOf = (w: World) => (w.surface as Partial<PlanetSurface>).seaLevel?.() ?
 
 /** A planet's bushes and their fruit, and its carcasses. */
 export function Bushes({ world, ground }: { world: World; ground: PlanetGround }): ReactElement {
+  const q = useQuality();
   const plants = world.plants;
   const n = plants.length;
+  const looks = useMemo(
+    () => plantLooks(floraOf(ground.seed), ['bush']).bush,
+    [ground.seed],
+  );
+  useEffect(
+    () => () => disposeLooks({ tree: [], pine: [], bush: looks, under: [] }),
+    [looks],
+  );
+  // (seen through the air: viewer/airShader.ts)
+  const bushMat = useMemo(
+    () => withAir(plantMaterial({ sway: 0.5, lite: q.plantLite }), 2),
+    [q.plantLite],
+  );
+  useEffect(() => () => bushMat.dispose(), [bushMat]);
   const geos = useMemo(
     () => ({
-      bush: new THREE.DodecahedronGeometry(1, 1),
       berry: new THREE.SphereGeometry(1, 8, 6),
       // (far off, a few pixels across: coarser)
-      bushFar: new THREE.DodecahedronGeometry(1, 0),
       berryFar: new THREE.SphereGeometry(1, 5, 3),
       carcass: new THREE.SphereGeometry(1, 10, 6),
       egg: new THREE.SphereGeometry(1, 10, 8),
@@ -67,8 +89,10 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   const mats = useMemo(
     () => ({
       // (each seen through the air: viewer/airShader.ts)
-      bush: withAir(new THREE.MeshStandardMaterial({ roughness: 0.9 }), 2),
-      berry: withAir(new THREE.MeshStandardMaterial({ color: 0xc8322e, roughness: 0.35, emissive: 0x3a0808 }), 2),
+      berry: withAir(
+        new THREE.MeshStandardMaterial({ roughness: 0.35, emissive: 0x220808 }),
+        2,
+      ),
       carcass: withAir(new THREE.MeshStandardMaterial({ color: 0x6b4a3a, roughness: 0.85 }), 2),
       egg: withAir(new THREE.MeshStandardMaterial({ color: 0xe8dfc8, roughness: 0.5 }), 2),
     }),
@@ -81,9 +105,7 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
     },
     [geos, mats],
   );
-  const bushRef = useRef<THREE.InstancedMesh>(null);
   const berryRef = useRef<THREE.InstancedMesh>(null);
-  const bushFarRef = useRef<THREE.InstancedMesh>(null);
   const berryFarRef = useRef<THREE.InstancedMesh>(null);
   const carcassRef = useRef<THREE.InstancedMesh>(null);
   const eggRef = useRef<THREE.InstancedMesh>(null);
@@ -91,17 +113,46 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   // picked), and which the sea has risen over (not drawn)
   const units = useMemo(() => plants.map((p) => normalize([p.x, p.y ?? 0, p.z])), [plants]);
   const kept = useMemo(() => {
-    const bush = new Float32Array(n * 16), colour = new Float32Array(n * 3), at = new Float32Array(n * 3);
+    const bush = new Float32Array(n * 16),
+      at = new Float32Array(n * 3),
+      fruit = new Float32Array(n * 3);
+    const lookOf: number[] = [];
     plants.forEach((p, i) => {
-      standOn(ground, units[i], p.size * 0.3, p.id * 2.4);
-      O.scale.set(p.size * 0.9, p.size * 0.7, p.size * 0.9);
+      const look = planetLookAt(
+        looks,
+        ground.seed,
+        'bush',
+        p.id,
+        plantWarmth(tempOn(ground, units[i])),
+      );
+      lookOf.push(look);
+      const h = BUSH_TALL * p.size;
+      standOn(ground, units[i], -0.02 * h, p.id * 2.4);
+      O.scale.setScalar(h);
       O.updateMatrix();
       O.matrix.toArray(bush, i * 16);
-      O.position.toArray(at, i * 3);
-      C.setHSL(0.27 + (p.id % 5) * 0.012, 0.42, 0.16 + (p.id % 4) * 0.015).toArray(colour, i * 3);
+      O.position
+        .addScaledVector(UP.set(units[i][0], units[i][1], units[i][2]), h * 0.5)
+        .toArray(at, i * 3);
+      (looks[look]?.fruit ?? new THREE.Color(0xc8322e)).toArray(fruit, i * 3);
     });
-    return { bush, colour, at, berry: new Float32Array(n * 16), drowned: new Uint8Array(n) };
-  }, [plants, units, ground, n]);
+    return {
+      bush,
+      at,
+      fruit,
+      lookOf,
+      berry: new Float32Array(n * 16),
+      drowned: new Uint8Array(n),
+    };
+  }, [plants, units, ground, n, looks]);
+  const set = useMemo(
+    () => new PlanetPlants(looks, kept.lookOf, kept.bush, kept.at, bushMat),
+    [looks, kept, bushMat],
+  );
+  useEffect(() => {
+    set.tint((i) => [0.88 + 0.24 * unitHash(ground.seed, 0xb05e, plants[i].id), 0, 0]);
+    return () => set.dispose();
+  }, [set, ground.seed, plants]);
   const pick = useRef<Picked>(picked(0));
   const placedFor = useRef(0);
   const since = useRef(PICK_EVERY);
@@ -115,21 +166,23 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
     from.current.set(1e9, 0, 0);
     fresh.current = true;
     tick.current = 0;
-    // (nothing drawn until the first pick; the bushes given their colours' buffer from the start)
-    for (const [m, coloured] of [
-      [bushRef.current, true],
-      [bushFarRef.current, true],
-      [berryRef.current, false],
-      [berryFarRef.current, false],
-    ] as const) {
+    // (nothing drawn until the first pick; the fruit given its colours' buffer from the
+    // start)
+    for (const m of [berryRef.current, berryFarRef.current]) {
       if (!m) continue;
       m.count = 0;
-      if (coloured && !m.instanceColor) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3);
+      if (!m.instanceColor) {
+        m.instanceColor = new THREE.InstancedBufferAttribute(
+          new Float32Array(Math.max(1, n) * 3),
+          3,
+        );
+      }
     }
-  }, [kept, n]);
+  }, [kept, set, n]);
   useFrame((st, dt) => {
-    // the fruit, a couple of times a second: a red cluster on the bush, as big as what is left on it (and
-    // the bushes the sea has risen over, as it moves)
+    // the fruit, a couple of times a second: a cluster where the bush's species hangs its
+    // fruit, as big as what is left on it (and the bushes the sea has risen over, as it
+    // moves)
     tick.current -= dt;
     if (tick.current <= 0) {
       tick.current = 0.5;
@@ -142,8 +195,22 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
       }
       plants.forEach((p, i) => {
         const ripe = p.max > 0 ? Math.sqrt(Math.max(0, p.fruit) / p.max) : 0;
-        standOn(ground, units[i], p.size * 0.85, p.id * 2.4);
-        O.scale.setScalar(Math.max(1e-3, p.size * 0.42 * ripe));
+        const h = BUSH_TALL * p.size;
+        const sites = looks[kept.lookOf[i]]?.meshes.fruitSites;
+        standOn(ground, units[i], 0, p.id * 2.4);
+        if (sites && sites.length >= 3) {
+          O.position.add(
+            VX.set(sites[0], sites[1], sites[2])
+              .multiplyScalar(h)
+              .applyQuaternion(O.quaternion),
+          );
+        } else {
+          O.position.addScaledVector(
+            UP.set(units[i][0], units[i][1], units[i][2]),
+            h * 0.6,
+          );
+        }
+        O.scale.setScalar(Math.max(1e-3, p.size * 0.3 * ripe));
         O.updateMatrix();
         O.matrix.toArray(kept.berry, i * 16);
       });
@@ -156,13 +223,20 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
       since.current = 0;
       from.current.copy(cam);
       const pk = pick.current;
-      const moved = pickPlants([cam.x, cam.y, cam.z], kept.at, ground.radius, PLANT_NEAR, kept.drowned, pk);
+      const near = Math.min(PLANT_NEAR, q.plantNear);
+      const moved = pickPlants(
+        [cam.x, cam.y, cam.z],
+        kept.at,
+        ground.radius,
+        near,
+        kept.drowned,
+        pk,
+      );
       if (moved || fresh.current) {
-        sendPicked(bushRef.current, kept.bush, kept.colour, [[pk.near, pk.nNear]]);
-        sendPicked(bushFarRef.current, kept.bush, kept.colour, [[pk.far, pk.nFar]]);
-        sendPicked(berryRef.current, kept.berry, null, [[pk.near, pk.nNear]]);
-        sendPicked(berryFarRef.current, kept.berry, null, [[pk.far, pk.nFar]]);
+        sendPicked(berryRef.current, kept.berry, kept.fruit, [[pk.near, pk.nNear]]);
+        sendPicked(berryFarRef.current, kept.berry, kept.fruit, [[pk.far, pk.nFar]]);
       }
+      set.pick([cam.x, cam.y, cam.z], ground.radius, near, kept.drowned);
       fresh.current = false;
     }
     // the remains, every frame (there are few)
@@ -196,8 +270,7 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   });
   return (
     <>
-      <instancedMesh ref={bushRef} args={[geos.bush, mats.bush, Math.max(1, n)]} frustumCulled={false} />
-      <instancedMesh ref={bushFarRef} args={[geos.bushFar, mats.bush, Math.max(1, n)]} frustumCulled={false} />
+      <primitive object={set.group} />
       <instancedMesh ref={berryRef} args={[geos.berry, mats.berry, Math.max(1, n)]} frustumCulled={false} />
       <instancedMesh ref={berryFarRef} args={[geos.berryFar, mats.berry, Math.max(1, n)]} frustumCulled={false} />
       <instancedMesh ref={carcassRef} args={[geos.carcass, mats.carcass, MOST_REMAINS]} count={0} frustumCulled={false} />

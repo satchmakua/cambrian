@@ -153,19 +153,23 @@ describe('far grass is drawn thinner', () => {
 describe('what the valley costs to draw', () => {
   const code = (file: string) => readFileSync(join(SRC, 'world', file), 'utf8');
 
-  it('grass, crowns and bushes are drawn by the square, not as one mesh for the whole valley', () => {
+  it('grass by the square, and trees and bushes by the plant, not one mesh for the valley', () => {
     const flora = code('Flora.tsx');
     expect(flora).toContain('cellsOf(tufts, world.terrain.size, GRASS_CELLS');
     expect(flora).toContain('cellMeshes(cells, geo, mats.grass');
     expect(flora).toContain('meshes[k].count = Math.ceil(cells[k].items.length * keepAt(d, GRASS_FULL, GRASS_FAR, GRASS_LEAST));');
     // (the tufts' own mesh was `frustumCulled={false}`: nothing of it was ever left out)
     expect(flora).not.toMatch(/args=\{\[geo, mats\.grass/);
-    const land = code('Landscape.tsx');
-    expect(land).toContain('cellsOf(trees, terrain.size, FLORA_CELLS');
-    expect(land).toContain('cellsOf(pines, terrain.size, FLORA_CELLS');
-    expect(land).toContain('cellsOf(sites, world.terrain.size, FLORA_CELLS');
-    expect(land).not.toMatch(/args=\{\[geos\.crown/);
-    expect(land).not.toMatch(/args=\{\[leaf, leafMat/);
+    // (the grown trees, conifers, bushes and ground cover: each plant sent only when it is in
+    // view, near or far by its distance)
+    const field = code('plantField.ts');
+    expect(field).toContain('if (!FRUSTUM.intersectsSphere(BALL)) continue;');
+    expect(field).toContain('sendPicked(k.near, k.mats, k.cols, [[k.pickNear, nn]]);');
+    expect(field).toContain('sendPicked(k.far, k.mats, k.cols, [[k.pickFar, nf]]);');
+    const plants = code('ValleyPlants.tsx');
+    expect(plants).toContain('fields.trees.lod(st.camera, q.plantNear, dt);');
+    expect(plants).toContain('fields.pines.lod(st.camera, q.plantNear, dt);');
+    expect(plants).toContain('field.lod(st.camera, q.plantNear, dt);');
   });
 
   it('a square of grass is re-posed only when its grass has changed', () => {
@@ -181,10 +185,10 @@ describe('what the valley costs to draw', () => {
 
   it('only the berries that are on the bushes are drawn', () => {
     // (an empty slot was an instance scaled to nothing: its triangles were still sent)
-    const land = code('Landscape.tsx');
-    expect(land).toContain('m.setMatrixAt(n++, o.matrix);');
-    expect(land).toContain('m.count = n;');
-    expect(land).not.toContain('makeScale(0, 0, 0)');
+    const plants = code('ValleyPlants.tsx');
+    expect(plants).toContain('m.setMatrixAt(n, o.matrix);');
+    expect(plants).toContain('m.count = n;');
+    expect(plants).not.toContain('makeScale(0, 0, 0)');
   });
 
   it('the sun\'s shadow map is redrawn every other frame, not every frame', () => {

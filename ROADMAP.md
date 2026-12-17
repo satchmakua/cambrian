@@ -2518,9 +2518,9 @@ six widen the worlds.
     buttons flew to the line, the species that changed most and a moment; opened again,
     and with the setting off, nothing ran. A line that ended the year at 10 and peaked at
     23 was paid "A dozen of yours". The valley fingerprint is unchanged.
-- [ ] **P6 — Plants grown from genes.** Every tree and bush is one of a few hand-made
-  shapes (`world/foliage.ts`), placed by the terrain. Grow them the way creatures are
-  grown: a genome, a pure growth function, and mutation.
+- [x] **P6 — Plants grown from genes.** Every tree and bush was one of a few hand-made
+  shapes, placed by the terrain. Grow them the way creatures are grown: a genome, a pure
+  growth function, and mutation.
   - A **plant genome** of its own in `src/engine/`, beside the creature's: stem or trunk,
     how often and how widely it branches, leaf shape and size, crown, roots, flowers,
     fruit, thorns, colour and glow. The creature's `grow` gives every body a face and
@@ -2537,6 +2537,33 @@ six widen the worlds.
     stand, and feed, as before. The valley fingerprint does not change.
   - Test: 4,000 random plant genomes all grow finite and within bounds; a contact sheet of
     every plan and its mutants; 60 fps on the Radeon at Low in the densest forest.
+  - Built: `engine/plant.ts` (the genome, 52 bounded genes, `PLANT_BOUNDS` and
+    `PLANT_CAPS` in `bounds.ts`), `engine/growPlant.ts` (stems grown breadth first,
+    trunks then boughs then twigs, leaves shared out over the outermost stems, crowns
+    filled as masses), `engine/plantPlans.ts` (eleven plans: broadleaf, conifer, palm,
+    fern, reed, cactus, vine, fungus, and the alien coil, spire and bladder) and
+    `engine/mutatePlant.ts` (point, structural, duplication and macro steps, at the
+    creatures' rates). `engine/flora.ts` grows each world's flora from its seed: eleven
+    species (three trees, two conifers, three fruit bushes, three for the ground cover),
+    each a plan's founder taken a step or two by mutation, aliens rarer, and each suited
+    to a warmth, so a planet's jungle and taiga grow different species.
+  - Drawn by `world/plantMesh.ts` (tapered tubes, leaf outlines, crown masses, caps,
+    flowers, thorns, within a triangle budget per role) and `world/plantLook.ts` (wind,
+    autumn colours and leaf fall per plant, snow, a lit-through rim, glass and glow). In
+    the valley (`world/ValleyPlants.tsx`) trees, conifers and fruit bushes stand where
+    the simulation has them, with ferns, toadstools and reeds scattered under them; on a
+    planet (`world/planet/Trees.tsx`, `Bushes.tsx`) each stand takes the species its
+    ground's warmth favours, through `pickPlants` and the air's shader. The plant lab
+    (`?lab=plants`, dev only) shows every plan and five mutants.
+  - Measured: across eight worlds a species costs 1,097 triangles near and 177 far on
+    average (the most 3,040 and 384). On the Radeon 610M at Low, the densest wood of
+    valleys 1, 2 and 3 holds 59, 54 and 60 fps, where the hand-made shapes held 27 and
+    22 (valleys 1 and 3) in the same view; a planet holds 60 at the ground, 54 over a
+    region and 60 from orbit. At Low the plants take a lighter material (no physical
+    lighting or leaf cells), and the follow camera's sightline cut is compiled in only
+    while a creature is followed. 4,000 random genomes and every plan's mutants grow
+    finite and within bounds (`tests/engine/plants.test.ts`); the valley fingerprint is
+    unchanged.
 - [ ] **P7 — Biomes that look like places.** A planet already has thirteen kinds of ground
   (meadow, wood, sand, rock, shallow and deep water, marsh, savanna, jungle, taiga,
   tundra, desert, ice), but they differ mainly in colour, so a planet reads as one meadow.
