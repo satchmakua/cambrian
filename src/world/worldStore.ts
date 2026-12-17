@@ -32,6 +32,7 @@ import { valleyStore } from '../ui/valleyStore';
 import { scenarioById, startScenario } from '../sim/scenarios';
 import type { Found } from '../sim/discoveries';
 import { adopt, letGo, linesOf, type Line } from '../sim/lines';
+import { awayDigest, awaySeconds, type PassWatch } from '../sim/away';
 import type { SimHost } from './simHost';
 
 let WORLD: World | null = null;
@@ -198,6 +199,7 @@ const READY: Promise<void> = (async () => {
   }
   try {
     RESUME = await valleyStore().get();
+    KEPT_AT = RESUME !== null ? await valleyStore().keptAt() : null;
   } catch {
     RESUME = null;
   }
@@ -229,12 +231,69 @@ export function valleyReady(): Promise<void> {
 function resumeWorld(): World | null {
   if (devFresh() || RESUME === null) return null;
   try {
-    return loadWorld(RESUME);
+    const w = loadWorld(RESUME);
+    owe(KEPT_AT, Date.now());
+    return w;
   } catch {
     return null;
   } finally {
     RESUME = null; // (read once: the world is the copy from here on)
   }
+}
+
+// --- a world that keeps living (sim/away.ts): the page alone reads the clock ---
+
+/** when the valley read back as the page loaded was kept (null: none, or not told) */
+let KEPT_AT: number | null = null;
+/** the world's time owed for the page's being closed (sim s), till the World takes it */
+let OWED = 0;
+/**
+ * while time owed has not yet been run: when the valley was kept before the page opened,
+ * written with every keep meanwhile instead of the time now
+ */
+let HELD: number | null = null;
+
+/**
+ * Work out what is owed a valley read back from the browser: the time it was closed, as
+ * the world's days (none where the setting is off, or where it was never told when it was
+ * kept).
+ *
+ * @param keptAt - When it was kept (ms), or null.
+ * @param now - The time now (ms).
+ */
+function owe(keptAt: number | null, now: number): void {
+  const on = keptAt !== null && useSettings.getState().gameplay.catchUp;
+  OWED = on ? awaySeconds(now - keptAt) : 0;
+  HELD = OWED > 0 ? keptAt : null;
+}
+
+/**
+ * The time owed the world in play for the page's being closed, taken once: the World
+ * screen runs it as a pass of time as it opens. A world put in place since owes nothing.
+ *
+ * @returns Sim seconds (0: none).
+ */
+export function takeOwed(): number {
+  const s = OWED;
+  OWED = 0;
+  return s;
+}
+
+/**
+ * (the tests' stand-in for a page opened on a valley kept `closedMs` ago: what is owed
+ * it, as resuming it works out)
+ *
+ * @param closedMs - How long ago it was kept.
+ */
+export function oweFor(closedMs: number): void {
+  const now = Date.now();
+  owe(now - closedMs, now);
+}
+
+/** Another world put in place owes nothing, and is kept with the time it is kept. */
+function owesNothing(): void {
+  OWED = 0;
+  HELD = null;
 }
 
 // The valley's writes go one after another, in the order they were asked for: a game swapped in while an
@@ -244,7 +303,12 @@ function keepValley(json: string | null): void {
   const store = valleyStore();
   // (a valley the store will not take is cleared instead: none at all, never the last game's beside the
   // new game's lineage; storage blocked altogether, the world simply won't be there next visit)
-  KEEPING = KEEPING.then(() => (json !== null ? store.put(json).catch(() => store.clear()) : store.clear())).catch(() => undefined);
+  // (kept with the time it was kept, or, while time owed for an absence has not yet been
+  // run, the time it was kept before it: a page closed before the pass lands owes it)
+  const at = HELD ?? Date.now();
+  const write = () =>
+    json !== null ? store.put(json, at).catch(() => store.clear()) : store.clear();
+  KEEPING = KEEPING.then(write).catch(() => undefined);
 }
 
 /**
@@ -310,6 +374,7 @@ export function worldSummary(): { day: number; population: number; species: numb
 export function installWorld(setup: GameSetup, json: string | null): void {
   const next = json !== null ? loadWorld(json) : worldFromSetup(setup);
   abandonFastForward(); // (only now: a save that will not load leaves a run in progress alone)
+  owesNothing();
   WORLD = next;
   changed();
   SETUP = { ...setup };
@@ -502,15 +567,31 @@ interface WorldUi {
    * a fast-forward in progress (run in a worker): how far through, a line of news, how long it was asked
    * to run (sim s), and how long it has left to run here (real s; null: not yet known)
    */
-  ff: { f: number; label: string; seconds: number; left: number | null; fast: boolean } | null;
+  ff: {
+    f: number;
+    label: string;
+    seconds: number;
+    left: number | null;
+    fast: boolean;
+    away?: boolean;
+  } | null;
   /** what happened over the last fast-forward (shown until dismissed) */
   chronicle: (Chronicle & { span: string }) | null;
   /**
    * run the world on `seconds` of sim time in a worker (a day, or a century), then show what happened;
    * `fast`:
-   * at the coarser step (FAST_STEP, about 2½× as quick and less exact)
+   * at the coarser step (FAST_STEP, about 2½× as quick and less exact); `away`: the time
+   * the page was closed (`takeOwed`), whose chronicle opens on what happened to the
+   * player's own
    */
-  fastForward: (seconds: number, span: string, fast?: boolean) => void;
+  fastForward: (seconds: number, span: string, fast?: boolean, away?: boolean) => void;
+  /**
+   * the most of each of the player's lines alive at once during the last pass, until the
+   * goals have been judged on them (sim/away.ts `atPeaks`)
+   */
+  peaks: PassWatch['peaks'] | null;
+  /** the goals have been judged on the last pass's peaks */
+  clearPeaks: () => void;
   stopFastForward: () => void;
   dismissChronicle: () => void;
   /**
@@ -794,6 +875,7 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   refresh: () => set({ snapshot: snapshotOf(getWorld(), get().selected) }),
   reset: (seed, founder, capacity) => {
     abandonFastForward();
+    owesNothing();
     // (a new world from the World screen keeps the game's cast and size but takes the new seed as its own)
     SETUP = { ...SETUP, worldSeed: seed >>> 0, ...(capacity ? { capacity } : {}) };
     WORLD = worldFromSetup(SETUP);
@@ -805,6 +887,7 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   open: (json) => {
     const next = loadWorld(json); // (throws, with nothing changed, if it will not load)
     abandonFastForward();
+    owesNothing();
     WORLD = next;
     changed();
     // (the game's set-up follows the world opened — a planet's design and seed, or a valley's seed — so a new
@@ -819,7 +902,7 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   },
   ff: null,
   chronicle: null,
-  fastForward: (seconds, span, fast = false) => {
+  fastForward: (seconds, span, fast = false, away = false) => {
     if (get().ff) return;
     const w = getWorld();
     const before = snapshotForChronicle(w);
@@ -828,7 +911,13 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
     const started = performance.now();
     changed(); // (a frame on its way would change the valley the run set out from)
     // (nothing placed meanwhile: whatever the live world is given now, the run's result replaces)
-    set({ ff: { f: 0, label: '', seconds, left: null, fast }, running: false, chronicle: null, placing: null });
+    const ff = { seconds, fast, ...(away ? { away } : {}) };
+    set({
+      ff: { ...ff, f: 0, label: '', left: null },
+      running: false,
+      chronicle: null,
+      placing: null,
+    });
     const worker = new Worker(new URL('./ffWorker.ts', import.meta.url), { type: 'module' });
     FF = { worker, wasRunning };
     /**
@@ -839,12 +928,24 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
     const end = (patch: Partial<WorldUi> = {}) => {
       worker.terminate();
       FF = null;
+      // (time owed for an absence is run once: landed, stopped or failed, it is owed no
+      // more)
+      if (away) HELD = null;
       set({ ff: null, running: wasRunning, ...patch });
     };
     worker.onmessage = (e: MessageEvent) => {
       // (a run that was abandoned — or one whose valley is no longer the live one — has nothing to say)
       if (FF?.worker !== worker) return;
-      const m = e.data as { type: string; f?: number; time?: number; pop?: number; species?: number; json?: string; message?: string };
+      const m = e.data as {
+        type: string;
+        f?: number;
+        time?: number;
+        pop?: number;
+        species?: number;
+        json?: string;
+        message?: string;
+        watch?: PassWatch;
+      };
       if (m.type === 'progress') {
         // how long it has to go, at the pace it has gone so far (after a moment: the first steps carry the start)
         const done = (m.time ?? t0) - t0, took = (performance.now() - started) / 1000;
@@ -852,7 +953,8 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
         if (done > 0 && took > 2) PASS_PACE[fast ? 'fast' : 'full'] = { world: w, rate: done / took };
         const day = dayNumber(m.time ?? 0);
         const where = seconds >= DAY_LENGTH * YEAR_DAYS ? `year ${yearNumber(m.time ?? 0)}, day ${((day - 1) % YEAR_DAYS) + 1}` : `day ${day}`;
-        set({ ff: { f: m.f ?? 0, label: `${where} · ${m.pop} alive · ${m.species} species`, seconds, left, fast } });
+        const label = `${where} · ${m.pop} alive · ${m.species} species`;
+        set({ ff: { ...ff, f: m.f ?? 0, label, left } });
       } else if (m.type === 'done' && m.json) {
         if (WORLD !== w) return end();
         try {
@@ -864,7 +966,16 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
         bumpVersion();
         const sel = get().selected;
         const keep = sel !== null && w.creatures.some((c) => c.id === sel) ? sel : null;
-        end({ selected: keep, follow: keep !== null && get().follow, chronicle: { ...chronicle(before, w), span, ...(fast ? { fast: true } : {}) }, snapshot: snapshotOf(w, keep) });
+        const told = chronicle(before, w, m.watch);
+        const days = (w.time - t0) / DAY_LENGTH;
+        if (away && m.watch) told.away = awayDigest(w, linesOf(w), m.watch, days);
+        end({
+          selected: keep,
+          follow: keep !== null && get().follow,
+          chronicle: { ...told, span, ...(fast ? { fast: true } : {}) },
+          snapshot: snapshotOf(w, keep),
+          peaks: m.watch?.peaks ?? null,
+        });
         autosave(); // (a century passed is not lost to a page closed before the next minute's keep)
       } else if (m.type === 'error' || m.type === 'done') {
         end();
@@ -879,6 +990,8 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   },
   stopFastForward: () => FF?.worker.postMessage({ type: 'stop' }),
   dismissChronicle: () => set({ chronicle: null }),
+  peaks: null,
+  clearPeaks: () => set({ peaks: null }),
   releaseGenome: (g, count, at, root, mine = false) => {
     const w = getWorld();
     const from = root ? bredFromHere(w, root) : null;

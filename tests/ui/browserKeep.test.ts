@@ -17,12 +17,14 @@ const env = vi.hoisted(() => {
     removeItem: (k: string) => void kept.delete(k),
   };
   // the valley's own store (the browser's IndexedDB): one that refuses to take a valley when full
-  const valley = { json: null as string | null };
+  const valley = { json: null as string | null, at: null as number | null };
   const valleyStore = {
     get: async () => valley.json,
-    put: async (json: string) => {
+    keptAt: async () => valley.at,
+    put: async (json: string, keptAt?: number) => {
       if (state.full) throw new Error('QuotaExceededError');
       valley.json = json;
+      valley.at = keptAt ?? null;
     },
     clear: async () => {
       valley.json = null;

@@ -24,7 +24,26 @@ import { GoalsCard, InsightBar } from './GoalsCard';
 import { reached, sightOf } from '../ui/goals';
 import { insightOf, savingFor } from '../ui/profile';
 import { unlockName } from '../ui/unlockWords';
-import { useWorldUi, getWorld, populate, RELEASE_N, starterCast, strangerGenome, bumpVersion, changed, autosave, downloadWorld, isPlanet, readyWorld, simRate, worldSetup, type Snapshot } from './worldStore';
+import {
+  useWorldUi,
+  getWorld,
+  populate,
+  RELEASE_N,
+  starterCast,
+  strangerGenome,
+  bumpVersion,
+  changed,
+  autosave,
+  downloadWorld,
+  isPlanet,
+  readyWorld,
+  simRate,
+  takeOwed,
+  worldSetup,
+  type Snapshot,
+} from './worldStore';
+import { AwayDigest } from './AwayDigest';
+import { atPeaks } from '../sim/away';
 import { livingWords, statsOf } from '../sim/stats';
 import { StatSheet } from '../ui/StatSheet';
 import { DAY_LENGTH, YEAR_DAYS, bodyOf, lifeClock, bredFromHere, dayNumber, liveCount, release, speciesById, stepWorld, type Creature, type HistorySample, type World } from '../sim/world';
@@ -482,7 +501,12 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     if (!snap || now - judged.current < 1000) return;
     judged.current = now;
     const p = useProfile.getState();
-    const made = p.payGoals(reached(p, sightOf(getWorld(), p.bestiary, snap.lines)));
+    // (after a pass of time, each of the player's lines at the most it reached during it:
+    // a line that came to thirty and fell back again has still been there)
+    const peaks = useWorldUi.getState().peaks;
+    const lines = peaks ? atPeaks(snap.lines, peaks) : snap.lines;
+    if (peaks) useWorldUi.getState().clearPeaks();
+    const made = p.payGoals(reached(p, sightOf(getWorld(), p.bestiary, lines)));
     if (!made) return;
     const after = useProfile.getState();
     const next = savingFor(after);
@@ -579,6 +603,15 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
       window.removeEventListener('pagehide', autosave);
     };
   }, [autosaveMinutes]);
+
+  // a world kept in the browser goes on while the page is closed: the time owed for it is
+  // run as a pass of time as the screen opens, fast, and its chronicle opens on what
+  // happened while away
+  useEffect(() => {
+    const owed = takeOwed();
+    if (owed > 0) fastForward(owed, spanWords(owed).toLowerCase(), true, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Space stops and starts time (not while typing, nor while a button has the focus — Space presses it);
   // I shows or hides the creature panel; , and . step to the previous or next one of its species
@@ -1063,7 +1096,11 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
 
       {ff && (
         <div className="ff-pill">
-          <b>Passing {spanWords(ff.seconds).toLowerCase()}{ff.fast ? ', fast' : ''}…</b>
+          <b>
+            {ff.away ? 'While you were away: ' : 'Passing '}
+            {spanWords(ff.seconds).toLowerCase()}
+            {ff.fast && !ff.away ? ', fast' : ''}…
+          </b>
           <div className="ff-bar">
             <i style={{ width: `${Math.round(ff.f * 100)}%` }} />
           </div>
@@ -1071,16 +1108,36 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
             {ff.label || 'starting'}
             {ff.left !== null && ff.left > 1 ? ` · about ${realWords(ff.left)} left` : ''}
           </span>
-          <button onClick={stopFastForward} title="stop the run: the world is left where it had got to">stop here</button>
+          <button
+            onClick={stopFastForward}
+            title={
+              ff.away
+                ? 'stop catching up: the world is left where it had got to, and ' +
+                  'the rest of the time away is let go'
+                : 'stop the run: the world is left where it had got to'
+            }
+          >
+            stop here
+          </button>
         </div>
       )}
       {chron && !ff && (
-        <div className="chronicle" data-guide="chronicle">
+        <div className={`chronicle${chron.away ? ' away' : ''}`} data-guide="chronicle">
           <button className="round close" onClick={dismissChronicle} title="dismiss" aria-label="Dismiss">
             <Icon name="close" />
           </button>
           <h3>
-            {spanWords(chron.seconds)} went by{chron.fast && <small title="passed at the fast step: less exact"> · passed fast</small>}
+            {chron.away ? 'While you were away' : `${spanWords(chron.seconds)} went by`}
+            {chron.away ? (
+              <small className="span">
+                {' '}
+                · {spanWords(chron.seconds).toLowerCase()} went by
+              </small>
+            ) : (
+              chron.fast && (
+                <small title="passed at the fast step: less exact"> · passed fast</small>
+              )
+            )}
           </h3>
           <p>
             <b>{chron.born}</b> born · <b>{chron.died}</b> died ({chron.killed} to hunters, {chron.starved} starved, {chron.aged} of old age)
@@ -1088,20 +1145,41 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           <p>
             population {chron.population[0]} → <b>{chron.population[1]}</b>
           </p>
-          {chron.arose.length > 0 && <p className="arose">New species: {someOf(chron.arose)}</p>}
-          {chron.aroseIds.length > 0 && (
+          {chron.away && (
+            <AwayDigest
+              digest={chron.away}
+              moments={chron.moments}
+              onSee={(id) => {
+                setCard(id);
+                followOne(id);
+              }}
+            />
+          )}
+          {/* (away, the digest says these: each with a button to go and see) */}
+          {!chron.away && chron.arose.length > 0 && (
+            <p className="arose">New species: {someOf(chron.arose)}</p>
+          )}
+          {!chron.away && chron.aroseIds.length > 0 && (
             <div className="chron-portraits">
               {chron.aroseIds.slice(0, 4).map((id) => (
                 <SpeciesPortrait key={id} speciesId={id} />
               ))}
             </div>
           )}
-          {chron.became.length > 0 && <p className="arose">Lines that changed: {someOf(chron.became)}</p>}
-          {chron.lost.length > 0 && <p className="lost">Died out: {someOf(chron.lost)}</p>}
-          {chron.found.length > 0 && <p className="found">Discoveries: {someOf(chron.found)}</p>}
-          {chron.arose.length === 0 && chron.lost.length === 0 && <p className="quiet">No species arose or died out.</p>}
+          {!chron.away && chron.became.length > 0 && (
+            <p className="arose">Lines that changed: {someOf(chron.became)}</p>
+          )}
+          {!chron.away && chron.lost.length > 0 && (
+            <p className="lost">Died out: {someOf(chron.lost)}</p>
+          )}
+          {!chron.away && chron.found.length > 0 && (
+            <p className="found">Discoveries: {someOf(chron.found)}</p>
+          )}
+          {!chron.away && chron.arose.length === 0 && chron.lost.length === 0 && (
+            <p className="quiet">No species arose or died out.</p>
+          )}
           {chron.stillborn > 0 && <p className="quiet">{chron.stillborn} young too misshapen to live were never born.</p>}
-          {chron.moments.length > 0 && (
+          {!chron.away && chron.moments.length > 0 && (
             <ChronicleMoments
               key={`${chron.seconds}:${chron.moments[0].key}:${chron.moments.length}`}
               moments={chron.moments}

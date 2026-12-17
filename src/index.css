@@ -2372,6 +2372,112 @@ button.go:hover:not(:disabled) {
   color: var(--muted);
 }
 
+/* while you were away: the chronicle of the time the page was closed opens on the
+   player's own lines, the biggest change in form and what happened, each with a way to
+   go and see */
+.chronicle.away {
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--bar-h, 50px) - 40px);
+  overflow-y: auto;
+}
+
+.chronicle.away h3 .span {
+  color: var(--muted);
+}
+
+.away-digest section {
+  margin: 10px 0 0;
+}
+
+.away-digest h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  font-family: var(--f-title);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.away-digest h4 small {
+  color: var(--muted);
+  font-family: var(--f-body);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.away-digest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.away-digest li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.away-digest li + li {
+  margin-top: 3px;
+}
+
+.away-digest li small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.away-digest .away-lines {
+  padding: 6px 6px 7px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 10px;
+  background: rgba(var(--accent-rgb), 0.07);
+}
+
+.away-digest .away-lines h4 {
+  color: var(--accent);
+}
+
+.away-digest .away-lines li.ended b {
+  color: #ff9a86;
+}
+
+.away-digest .away-change-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.away-digest .away-change-row p {
+  margin: 0;
+}
+
+/* a new species in sky blue, a discovery in gold, a line lost in coral */
+.away-digest .moment-split b,
+.away-digest .moment-renamed b {
+  color: #8fd3ff;
+}
+
+.away-digest .moment-discovery b {
+  color: var(--accent);
+}
+
+.away-digest .moment-lost b {
+  color: #ff9a86;
+}
+
+.away-digest button.see {
+  flex: none;
+  padding: 3px 11px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* a pass of time under way: a strip under the bar (the world stays to be looked round, frozen) */
 .ff-pill {
   position: absolute;

@@ -165,6 +165,19 @@ export function SettingsPanel(): ReactElement {
         <Row label="Moments" hint="A split, a new name, a discovery or the end of a line slows time and turns the camera to it.">
           <Toggle label="Moments" on={p.moments} onChange={(v) => setGameplay({ moments: v })} />
         </Row>
+        <Row
+          label="Life goes on"
+          hint={
+            'While the page is closed, the world goes on: ten days an hour, up to a ' +
+            'year. Off, it waits exactly as you left it.'
+          }
+        >
+          <Toggle
+            label="Life goes on"
+            on={p.catchUp}
+            onChange={(v) => setGameplay({ catchUp: v })}
+          />
+        </Row>
         <Row label="The guided first game" hint={guide === 'done' ? 'Not offered on a new game.' : 'Offered when you next start a new game: about ten minutes, from breeding to a year passed.'}>
           {guide === 'done' ? (
             <button className="plain" onClick={() => useProfile.getState().setGuide('fresh')}>Offer it again</button>
