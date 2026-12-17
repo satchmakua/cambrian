@@ -19,7 +19,9 @@ you let go. Every creature has **stats** to read (speed, strength, toughness, st
 sight and more, each set against every other animal), and each of a litter says what it
 gains and what it loses. A world runs at up to 250×, and a **Quick** one lives at twice the
 pace, so new species arise within minutes. Three **goals** are always open in a world. They pay insight,
-which opens new kinds of animal, planets and scenarios.
+which opens new kinds of animal, planets and scenarios. A world goes on while the page is closed,
+ten days an hour and up to a year, and opens on **While you were away**: how your lines fared, the
+species that changed most and what happened, each a click from the camera.
 
 ![Sixteen of the thirty body plans the genome grows: a cat, a dog, a deer, a bear, a hawk, a songbird, a dragon, a wyvern, a crocodile, a spider, an insect, a crab, an octopus, a shark, a tortoise and a ratite](docs/img/creatures.jpg)
 
@@ -98,7 +100,8 @@ laid over it), or as a short clip of its line changing, recorded by the browser 
   bloom, a glut, rain or drought), and three scenarios with goals. The valley is stepped in a worker;
   far animals are drawn as markers, so a valley can hold 165, 330 or 600. **Pass time** runs it on
   for a day or a century and tells what happened; a year or more can be passed **fast**, about 2½× as
-  quick and less exact, and the card says what that trades before it starts. `F` frames the valley,
+  quick and less exact, and the card says what that trades before it starts. Closed, the world
+  catches up on the next visit (Settings › Game › Life goes on turns that off). `F` frames the valley,
   `Shift+1…4` saves a view (`1…4` returns), `P` is a photo mode. **Share**, the last button on the bar,
   gives the world as a link, and a species as a postcard or as a clip of its line from its founder to now.
 - **A planet.** The same life on a world made to your design: one of seven planet types (earthlike,

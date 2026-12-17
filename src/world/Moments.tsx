@@ -171,7 +171,13 @@ function MorphFrame({ f, on, onReady }: { f: FilmFrame; on: boolean; onReady: ()
   return url ? <img src={url} alt="" className={on ? 'on' : ''} /> : null;
 }
 
-const KIND_WORD: Record<Moment['kind'], string> = { split: 'A split', renamed: 'A new name', discovery: 'Discovery', lost: 'Died out' };
+/** What each kind of moment is called, over its card. */
+export const KIND_WORD: Record<Moment['kind'], string> = {
+  split: 'A split',
+  renamed: 'A new name',
+  discovery: 'Discovery',
+  lost: 'Died out',
+};
 
 /** The moment shown: what it was, when, and its bodies. `extra`: a line under it (a discovery's insight). */
 export function MomentCard({ m, extra, onSee, onClose }: { m: Moment; extra?: string; onSee?: () => void; onClose: () => void }): ReactElement {

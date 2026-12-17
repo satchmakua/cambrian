@@ -6,7 +6,8 @@
 import { stepWorld, STEP, type World } from './world';
 import { applySea } from './levers';
 import { discoveryById } from './discoveries';
-import { momentsSince, type Moment } from './moments';
+import { mergeMoments, momentsSince, returnMoments, type Moment } from './moments';
+import type { AwayDigest, PassWatch } from './away';
 
 /**
  * A fast pass's step: four times the world's own. A pass of a year or more is offered at it, labelled as less
@@ -124,15 +125,29 @@ export interface Chronicle {
   moments: Moment[];
   /** passed at the fast step (FAST_STEP) */
   fast?: boolean;
+  /** a pass of the time the page was closed: what the player is shown first (away.ts) */
+  away?: AwayDigest;
 }
 
 /**
  * What changed between two snapshots of a world's tallies and species list.
  *
+ * @param before - The earlier snapshot (`snapshotForChronicle`'s).
  * @param after - The later snapshot.
+ * @param watch - What the pass saw as it went (away.ts), where it was watched: the lines
+ *   of the player's that died out and came back meanwhile join its moments.
  * @returns The chronicle.
  */
-export function chronicle(before: { time: number; tally: World['tally']; species: { id: number; name: string; extinctAt: number | null }[]; pop: number }, after: World): Chronicle {
+export function chronicle(
+  before: {
+    time: number;
+    tally: World['tally'];
+    species: { id: number; name: string; extinctAt: number | null }[];
+    pop: number;
+  },
+  after: World,
+  watch?: PassWatch,
+): Chronicle {
   const known = new Set(before.species.map((s) => s.id));
   const extinctBefore = new Set(before.species.filter((s) => s.extinctAt !== null).map((s) => s.id));
   const t0 = before.tally, t1 = after.tally;
@@ -153,7 +168,12 @@ export function chronicle(before: { time: number; tally: World['tally']; species
     stillborn: (t1.stillborn ?? 0) - (t0.stillborn ?? 0),
     population: [before.pop, after.creatures.length],
     found: (after.found?.list ?? []).filter((f) => f.t > before.time).map((f) => discoveryById(f.id)?.title ?? f.id),
-    moments: momentsSince(before, after),
+    moments: watch
+      ? mergeMoments(
+          momentsSince(before, after),
+          returnMoments(after, watch.returns, before.time),
+        )
+      : momentsSince(before, after),
   };
 }
 

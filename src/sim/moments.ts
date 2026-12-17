@@ -10,7 +10,14 @@
  * species' typical body as it changed: species.ts), from the ancestor's body to the descendant's.
  * Pure: it reads the world and changes nothing.
  */
-import { speciesById, type FilmFrame, type Species, type World } from './model';
+import {
+  dayNumber,
+  speciesById,
+  type FilmFrame,
+  type Species,
+  type World,
+} from './model';
+import type { LineReturn } from './away';
 import { discoveryById } from './discoveries';
 import { lineRoots } from './lines';
 
@@ -199,6 +206,56 @@ export function momentsSince(mark: Mark, w: World): Moment[] {
     else add('lost', sp.extinctAt, sp, 'The end of a line', `the last ${sp.name} has died, and its line with it`, `lost:${sp.id}:${sp.extinctAt}`);
   }
   return out.sort((a, b) => a.t - b.t || ORDER[a.kind] - ORDER[b.kind]);
+}
+
+/**
+ * The moments a pass's watch saw and the world's record no longer holds: one of the
+ * player's lines dying out and being brought back by strays of its kind (species.ts's
+ * immigrate clears the record of its end). Only losses after `since` are told: one before
+ * it the player has already seen.
+ *
+ * @param w - The world, after the pass.
+ * @param returns - What the watch saw (away.ts's PassWatch).
+ * @param since - When the pass began (sim time).
+ * @returns The moments, in order.
+ */
+export function returnMoments(
+  w: World,
+  returns: readonly LineReturn[],
+  since: number,
+): Moment[] {
+  const out: Moment[] = [];
+  for (const r of returns) {
+    const sp = speciesById(w, r.species);
+    if (!sp || r.lost <= since) continue;
+    const text =
+      `the last ${sp.name} here died on day ${dayNumber(r.lost)}, ` +
+      `and others of its kind wandered back in on day ${dayNumber(r.back)}`;
+    out.push({
+      key: `lost:${sp.id}:${r.lost}`,
+      kind: 'lost',
+      t: r.lost,
+      species: sp.id,
+      title: 'Your line came back',
+      text,
+      frames: framesFor(w, 'lost', sp),
+      yours: true,
+    });
+  }
+  return out;
+}
+
+/**
+ * Two lists of moments as one, in the order they happened, each told once.
+ *
+ * @param a - The first list.
+ * @param b - The second.
+ * @returns The moments, in order.
+ */
+export function mergeMoments(a: readonly Moment[], b: readonly Moment[]): Moment[] {
+  const seen = new Set(a.map((m) => m.key));
+  const all = [...a, ...b.filter((m) => !seen.has(m.key))];
+  return all.sort((x, y) => x.t - y.t || ORDER[x.kind] - ORDER[y.kind]);
 }
 
 /** the most moments a chronicle replays */

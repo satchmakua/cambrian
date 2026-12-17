@@ -73,6 +73,11 @@ export interface GameplaySettings {
   spin: boolean;
   /** a split, a new name, a discovery or the end of a line slows the World's time and turns its camera to it */
   moments: boolean;
+  /**
+   * a world kept in the browser goes on while the page is closed, and catches up on the
+   * next visit (sim/away.ts); off, it is kept exactly as it was left
+   */
+  catchUp: boolean;
 }
 
 /**
@@ -109,7 +114,14 @@ export const PRESETS: Record<QualityPreset, GraphicsOptions> = {
 export const DEFAULT_SETTINGS: Settings = {
   graphics: { preset: 'high', ...PRESETS.high, auto: true },
   audio: { sound: false, volume: 0.7, music: 0.5, narration: false },
-  gameplay: { autosaveMinutes: 1, moods: true, hints: true, spin: true, moments: true },
+  gameplay: {
+    autosaveMinutes: 1,
+    moods: true,
+    hints: true,
+    spin: true,
+    moments: true,
+    catchUp: true,
+  },
   notice: { lowered: null, seen: false },
 };
 
@@ -217,6 +229,7 @@ export function sanitize(raw: unknown): Settings {
       hints: bool(p.hints, D.gameplay.hints),
       spin: bool(p.spin, D.gameplay.spin),
       moments: bool(p.moments, D.gameplay.moments),
+      catchUp: bool(p.catchUp, D.gameplay.catchUp),
     },
     notice: { lowered: n.lowered === 'software' || n.lowered === 'slow' ? n.lowered : null, seen: bool(n.seen, D.notice.seen) },
   };

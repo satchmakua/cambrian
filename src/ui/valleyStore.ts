@@ -8,7 +8,13 @@
  */
 export interface ValleyStore {
   get(): Promise<string | null>;
-  put(json: string): Promise<void>;
+  /**
+   * when the valley was last kept (ms since 1970, the page's clock; null: never told,
+   * as a valley kept by an older version was not)
+   */
+  keptAt(): Promise<number | null>;
+  /** keep the valley, and when (the two land together, or neither does) */
+  put(json: string, keptAt?: number): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -19,13 +25,17 @@ export interface ValleyStore {
  */
 export function memoryValleyStore(): ValleyStore {
   let kept: string | null = null;
+  let at: number | null = null;
   return {
     get: async () => kept,
-    put: async (json) => {
+    keptAt: async () => at,
+    put: async (json, keptAt) => {
       kept = json;
+      at = keptAt ?? null;
     },
     clear: async () => {
       kept = null;
+      at = null;
     },
   };
 }
@@ -34,6 +44,8 @@ const DB_NAME = 'cambrian-valley';
 const DB_VERSION = 1;
 const STORE = 'valley';
 const KEY = 'current';
+/** when it was kept: beside it, written in the same transaction */
+const KEPT_AT = 'keptAt';
 
 /**
  * A valley store in the browser's IndexedDB.
@@ -79,11 +91,22 @@ export function idbValleyStore(factory: IDBFactory, dbName = DB_NAME): ValleySto
       const v = await run<unknown>('readonly', (s) => s.get(KEY));
       return typeof v === 'string' ? v : null;
     },
-    put: async (json) => {
-      await run('readwrite', (s) => s.put(json, KEY));
+    keptAt: async () => {
+      const v = await run<unknown>('readonly', (s) => s.get(KEPT_AT));
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    },
+    put: async (json, keptAt) => {
+      await run('readwrite', (s) => {
+        if (keptAt === undefined) s.delete(KEPT_AT);
+        else s.put(keptAt, KEPT_AT);
+        return s.put(json, KEY);
+      });
     },
     clear: async () => {
-      await run('readwrite', (s) => s.delete(KEY));
+      await run('readwrite', (s) => {
+        s.delete(KEPT_AT);
+        return s.delete(KEY);
+      });
     },
   };
 }

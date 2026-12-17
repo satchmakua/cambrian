@@ -2490,8 +2490,8 @@ six widen the worlds.
     matures and hatches twice as fast and mutates twice as often; off, the fingerprint is
     unchanged. From 100× only discoveries and the player's lines stop time for a moment.
     The species card plays its line's bodies one into the next, and opens its clip.
-- [ ] **P5 — A world that keeps living.** Close the tab, come back tomorrow, and find out
-  what happened.
+- [x] **P5 — A world that keeps living.** (Dec 17, 2026) Close the tab, come back
+  tomorrow, and find out what happened.
   - On opening a saved world, the page reads how long it was closed and runs that many
     days as a fast pass in the worker (one real hour is ten days, at most one year a
     visit), with the pass card showing progress.
@@ -2502,6 +2502,22 @@ six widen the worlds.
     function of the save and that number; the elapsed time is saved, so a reload does not
     run it twice.
   - A setting turns it off, for a world kept as it was left.
+  - Built: `sim/away.ts` (pure) turns the time closed into the days owed, in tenths of a
+    day, and nothing under a day. The valley's store keeps the time it was kept beside
+    it, in the same write, so saves and their files are unchanged; while time is owed, a
+    keep holds on to the old time, so a page closed before the pass lands still owes it.
+    The World screen runs it at the fast step, and the chronicle opens as **While you
+    were away**. Settings › Game › **Life goes on** turns it off. Only the world kept in
+    the browser catches up: a save loaded or a file opened is as it was saved.
+  - Every pass now watches the player's lines between its chunks: a line that died out
+    and was brought back by strays is told ("the last … died on day 8, and others of its
+    kind wandered back in on day 11"), and goals are judged on each line's peak, so one
+    that came to thirty and fell back is paid.
+  - Measured in the production build (`.notes/look/away.mjs`), two hours away: a valley
+    caught up its year in 7.5 to 8.1 s from Continue, a planet in 83 s. The digest's
+    buttons flew to the line, the species that changed most and a moment; opened again,
+    and with the setting off, nothing ran. A line that ended the year at 10 and peaked at
+    23 was paid "A dozen of yours". The valley fingerprint is unchanged.
 - [ ] **P6 — Plants grown from genes.** Every tree and bush is one of a few hand-made
   shapes (`world/foliage.ts`), placed by the terrain. Grow them the way creatures are
   grown: a genome, a pure growth function, and mutation.
