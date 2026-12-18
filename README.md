@@ -77,9 +77,13 @@ warier, and its species card shows how far it has moved. A world can be **shared
 starts anyone in the same valley or on the same planet, as a postcard of a species (the view with its card
 laid over it), or as a short clip of its line changing, recorded by the browser itself. The screens:
 
-- **Breed.** The Biomorphs loop: nine divergent mutant offspring, click one to make it the parent;
-  directed pressures, the Menagerie (MAP-Elites), lineage tree, `CAM2:` sharing, glTF export,
-  and the creature walking or running in place on the gait it has in the valley.
+- **Breed.** The Biomorphs loop: nine divergent mutant offspring, click one to make it the
+  parent; directed pressures, the Menagerie (MAP-Elites), lineage tree, `CAM2:` sharing,
+  glTF export, and the creature walking or running in place on the gait it has in the
+  valley. It stands on the ground it is bred for: a furred body on the tundra, the ice or
+  in the boreal forest by its coat's colour, scales in the desert, plates on a volcanic
+  field, slime in the marsh, a crystal body in an alien grove, a glider in the jungle, a
+  swimmer in a lake's shallows, each place with its own floor, light, plants and stones.
 - **Studio.** A naturalist's bench: the creature from lateral / anterior / dorsal plates (true
   orthographic proportions, scale bars) and a face close-up, an x-ray skeleton, an inspector, a
   motion preview (walk / run / eat / sleep), and the **type specimens**: every morphotype side by side.
@@ -107,19 +111,27 @@ laid over it), or as a short clip of its line changing, recorded by the browser 
   catches up on the next visit (Settings › Game › Life goes on turns that off). `F` frames the valley,
   `Shift+1…4` saves a view (`1…4` returns), `P` is a photo mode. **Share**, the last button on the bar,
   gives the world as a link, and a species as a postcard or as a clip of its line from its founder to now.
-- **A planet.** The same life on a world made to your design: one of seven planet types (earthlike,
-  an archipelago, one great continent, a desert world, an ice world, a hothouse, highlands) moved on
-  from by nine sliders (size, land, continents, relief, ruggedness, temperature, wetness, seasons,
-  shallow seas), with a map of it as you go. Its ground is baked from its seed: plates that raise ranges,
-  rivers that carve their valleys, lakes and rivers a fish can or cannot swim, winds and rain shadows,
-  biomes from tundra to jungle and the food each grows, seasons half a year apart north and south, and
-  weather fronts that drift with the wind bands: clouds from orbit, and down on the ground the rain or
-  snow of the place you are looking at. Life starts in a homeland and spreads over the
-  generations; a stock lost from the world wanders back where it last lived. The sea is a lever: a lower
-  sea lays the shelves bare and closes straits into land bridges, a higher one drowns the low coasts.
-  A globe camera spins it from orbit and comes down to the ground (`1…4`: orbit, a region, the ground,
-  low; `F` the whole planet); it holds up to 1,200 animals, stepped in a worker, and two scenarios are
-  its own (across the water, life on the ice).
+- **A planet.** The same life on a world made to your design: one of seven planet types
+  (earthlike, an archipelago, one great continent, a desert world, an ice world, a
+  hothouse, highlands) moved on from by nine sliders (size, land, continents, relief,
+  ruggedness, temperature, wetness, seasons, shallow seas), with a map of it as you go.
+  Its ground is baked from its seed: plates that raise ranges, rivers that carve their
+  valleys, lakes and rivers a fish can or cannot swim, winds and rain shadows, biomes from
+  tundra to jungle and the food each grows, seasons half a year apart north and south, and
+  weather fronts that drift with the wind bands: clouds from orbit, and down on the ground
+  the rain or snow of the place you are looking at. Life starts in a homeland and spreads
+  over the generations; a stock lost from the world wanders back where it last lived. The
+  sea is a lever: a lower sea lays the shelves bare and closes straits into land bridges,
+  a higher one drowns the low coasts. A globe camera spins it from orbit and comes down to
+  the ground (`1…4`: orbit, a region, the ground, low; `F` the whole planet); it holds up
+  to 1,200 animals, stepped in a worker, and two scenarios are its own (across the water,
+  life on the ice). Close to, each kind of ground is a place of its own: leaf litter under
+  a wood, a jungle dark and wet, a rust of needles in the boreal forest, lichen and frost
+  on the tundra, blue hollows in the snow, dunes in ripples and a heat shimmer in the
+  desert, reeds, pools and mist in a marsh, gold grass and lone trees on the savanna.
+  Every planet also has a few **volcanic fields** (black rock, ash, cracks of lava, smoke)
+  where its plates meet, and one or two **alien groves**, where plants grown from that
+  world's seed coil, crystallize and glow in its own colour.
 
 Creatures are smooth organic bodies (an implicit round-cone field, welded and skinned) with
 anti-aliased procedural coverings: fur, scales, feathers, chitin, slime, plates, crystal. Full variety spec in

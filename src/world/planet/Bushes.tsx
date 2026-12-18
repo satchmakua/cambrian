@@ -11,9 +11,15 @@ import { type ReactElement, useEffect, useLayoutEffect, useMemo, useRef } from '
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { withAir } from '../../viewer/airShader';
-import { floraOf } from '../../engine/flora';
+import { groundFloraOf } from '../../engine/flora';
 import { unitHash } from '../../engine/rng';
-import { heightOn, levelOn, tempOn, type PlanetGround } from '../../sim/planetGround';
+import {
+  biomeOn,
+  heightOn,
+  levelOn,
+  tempOn,
+  type PlanetGround,
+} from '../../sim/planetGround';
 import { anyTangent, cross, normalize, turn, type Vec3 } from '../../sim/sphere';
 import type { World } from '../../sim/world';
 import type { PlanetSurface } from '../../sim/planetSurface';
@@ -62,9 +68,10 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   const q = useQuality();
   const plants = world.plants;
   const n = plants.length;
+  const flora = useMemo(() => groundFloraOf(ground.seed).bush, [ground.seed]);
   const looks = useMemo(
-    () => plantLooks(floraOf(ground.seed), ['bush']).bush,
-    [ground.seed],
+    () => plantLooks({ tree: [], pine: [], bush: flora, under: [] }, ['bush']).bush,
+    [flora],
   );
   useEffect(
     () => () => disposeLooks({ tree: [], pine: [], bush: looks, under: [] }),
@@ -119,11 +126,12 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
     const lookOf: number[] = [];
     plants.forEach((p, i) => {
       const look = planetLookAt(
-        looks,
+        flora,
         ground.seed,
         'bush',
         p.id,
         plantWarmth(tempOn(ground, units[i])),
+        biomeOn(ground, units[i]),
       );
       lookOf.push(look);
       const h = BUSH_TALL * p.size;
@@ -144,7 +152,7 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
       berry: new Float32Array(n * 16),
       drowned: new Uint8Array(n),
     };
-  }, [plants, units, ground, n, looks]);
+  }, [plants, units, ground, n, looks, flora]);
   const set = useMemo(
     () => new PlanetPlants(looks, kept.lookOf, kept.bush, kept.at, bushMat),
     [looks, kept, bushMat],

@@ -1,9 +1,10 @@
 /**
- * The World screen's scene when the game's world is a planet: its ground, waters and sky (PlanetSky.tsx), its
- * trees and bushes, its living (PlanetCast.tsx: the creature looked at always whole), the globe camera
- * following the creature followed, the simulation stepped as the valley's is (in its worker: SimDriver.tsx),
- * a click on the globe placing a release or a carried creature, the documentary's director, the sound, and
- * the photo mode's stills.
+ * The World screen's scene when the game's world is a planet: its ground, waters and sky
+ * (PlanetSky.tsx), its trees and bushes, what lies on its ground about the camera
+ * (Cover.tsx), its living (PlanetCast.tsx: the creature looked at always whole), the
+ * globe camera following the creature followed, the simulation stepped as the valley's is
+ * (in its worker: SimDriver.tsx), a click on the globe placing a release or a carried
+ * creature, the documentary's director, the sound, and the photo mode's stills.
  */
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -20,6 +21,7 @@ import { interest } from '../Director';
 import { LineMarks, STAR_OVER } from '../LineMarks';
 import { useStore } from '../../ui/store';
 import { Bushes } from './Bushes';
+import { Cover } from './Cover';
 import { CAMERA, GlobeCamera, pick, type CameraStart } from './GlobeCamera';
 import { CAST, inSight, PlanetCast } from './PlanetCast';
 import { PlanetSky } from './PlanetSky';
@@ -77,6 +79,7 @@ export function PlanetScene(): ReactElement {
       <PlanetSky world={world} S={S} />
       <Trees ground={S.ground} world={world} tilt={S.tilt} />
       <Bushes world={world} ground={S.ground} />
+      <Cover ground={S.ground} world={world} tilt={S.tilt} />
       <Ranges world={world} R={S.ground.radius} relief={S.ground.relief} />
       <Cast world={world} R={S.ground.radius} />
       <Camera key={`${world.seed}:${S.ground.bake.checksum}:${world.cap}`} world={world} S={S} />

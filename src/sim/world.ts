@@ -74,9 +74,18 @@ export function createPlanet(spec: PlanetSpec, cap: number = MAX_POP): World {
 /**
  * where fruit bushes grow: the share of the throws landing on each ground that take (every one in a wood
  * or a jungle, a quarter on a meadow, fewer in the boreal forest, the marshes and the savanna; and the
- * valley's woods and meadows as they always were)
+ * valley's woods and meadows as they always were); an alien grove keeps a wood's rules
+ * (planetGround.ts `strangeOf`)
  */
-const BUSH_TAKES: Partial<Record<Biome, number>> = { wood: 1, jungle: 1, meadow: 0.25, taiga: 0.3, marsh: 0.15, savanna: 0.12 };
+const BUSH_TAKES: Partial<Record<Biome, number>> = {
+  wood: 1,
+  alien: 1,
+  jungle: 1,
+  meadow: 0.25,
+  taiga: 0.3,
+  marsh: 0.15,
+  savanna: 0.12,
+};
 
 function worldOn(seed: number, cap: number, ground: Ground): World {
   const { terrain, surface, gridN, bushes, food } = ground;

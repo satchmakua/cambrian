@@ -15,8 +15,27 @@ import { mulberry32 } from '../engine/rng';
 export const WORLD_SIZE = 200;
 export const WATER_LEVEL = 0;
 
-/** What grows at a place: the valley's six, and the rest a planet's climate brings (planetGround.ts). */
-export type Biome = 'deep' | 'shallow' | 'sand' | 'meadow' | 'wood' | 'rock' | 'marsh' | 'desert' | 'savanna' | 'jungle' | 'taiga' | 'tundra' | 'ice';
+/**
+ * What grows at a place: the valley's six, the rest a planet's climate brings, and a
+ * planet's two strange grounds, its volcanic fields and its alien groves
+ * (planetGround.ts).
+ */
+export type Biome =
+  | 'deep'
+  | 'shallow'
+  | 'sand'
+  | 'meadow'
+  | 'wood'
+  | 'rock'
+  | 'marsh'
+  | 'desert'
+  | 'savanna'
+  | 'jungle'
+  | 'taiga'
+  | 'tundra'
+  | 'ice'
+  | 'volcanic'
+  | 'alien';
 
 /** A valley's terrain: its seed and size, and the noise, lake and river it is made from. */
 export interface Terrain {

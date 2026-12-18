@@ -516,14 +516,48 @@ function lobesOf(leaves: readonly PlantLeaf[], fill: number): PlantPart[] {
     });
 }
 
+/** how far over its budget a plant's mesh may run before it is meshed again, tighter */
+export const BUDGET_SLACK = 1.15;
+
 /**
- * The near and far meshes of a grown plant, one unit tall.
+ * The near and far meshes of a grown plant, one unit tall, within its budget.
+ *
+ * The budget is shared out between a plant's parts as it is meshed, and some parts keep
+ * a floor of their own (a trunk is never dropped, a ribbed stem keeps its ribs), so a
+ * coiled, many-stemmed or ribbed plant can come out well over it. Such a plant is meshed
+ * again against a budget cut by as much as it ran over, up to three times.
  *
  * @param f - The plant's form.
  * @param opts - Options.
  * @returns The meshes.
  */
 export function plantMeshes(f: PlantForm, opts: PlantMeshOptions = {}): PlantMeshes {
+  const budget = opts.budget ?? { near: 2200, far: 300 };
+  let at = budget;
+  let out = meshOnce(f, { ...opts, budget: at });
+  for (let k = 0; k < 3; k++) {
+    const near = out.tris.near / budget.near;
+    const far = out.tris.far / budget.far;
+    if (near <= BUDGET_SLACK && far <= BUDGET_SLACK) break;
+    const cut = (by: number, was: number, whole: number): number =>
+      by > BUDGET_SLACK ? Math.max(whole * 0.1, (was * 0.95) / by) : was;
+    at = { near: cut(near, at.near, budget.near), far: cut(far, at.far, budget.far) };
+    const again = meshOnce(f, { ...opts, budget: at });
+    out.near.dispose();
+    out.far.dispose();
+    out = again;
+  }
+  return out;
+}
+
+/**
+ * The near and far meshes of a grown plant, one unit tall, its budget shared out once.
+ *
+ * @param f - The plant's form.
+ * @param opts - Options.
+ * @returns The meshes.
+ */
+function meshOnce(f: PlantForm, opts: PlantMeshOptions): PlantMeshes {
   const s = 1 / f.height;
   const near = new Builder(), far = new Builder();
   const C = f.colours;

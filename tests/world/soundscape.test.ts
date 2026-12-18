@@ -201,6 +201,24 @@ describe('the beds of the ambience', () => {
     expect([ice.birds.rate, ice.cicadas.rate, ice.frogs.rate, bedsOf(on('ice', { night: true })).crickets.rate]).toEqual([0, 0, 0, 0]);
   });
 
+  it('a volcanic field moans low; an alien grove calls past any bird', () => {
+    const meadow = bedsOf(on('meadow')), wood = bedsOf(on('wood'));
+    const ash = bedsOf(on('volcanic')), ashDark = bedsOf(on('volcanic', { night: true }));
+    expect(ash.wind).toBeGreaterThan(meadow.wind);
+    expect(ash.windTone).toBeLessThan(0.7 * meadow.windTone);
+    expect(ash.leaves).toBe(0);
+    expect(ash.birds.rate).toBeLessThan(0.05 * meadow.birds.rate);
+    const quiet = [ash.frogs.rate, ashDark.frogs.rate, ashDark.crickets.rate];
+    expect(quiet).toEqual([0, 0, 0]);
+    // (the vents hiss where the day insects would drone)
+    expect(ash.cicadas.rate).toBeGreaterThan(0);
+    const grove = bedsOf(on('alien'));
+    expect(grove.song[0]).toBeLessThan(0.5 * wood.song[0]);
+    expect(grove.song[1]).toBeGreaterThan(wood.song[1]);
+    expect(grove.wind).toBeLessThan(meadow.wind);
+    expect(grove.cicadas.rate).toBeGreaterThan(bedsOf(on('jungle')).cicadas.rate);
+  });
+
   it('insects and frogs sing in jungle and marsh by night, and the day insects drone in the heat', () => {
     const meadow = bedsOf(on('meadow', { night: true }));
     for (const b of ['jungle', 'marsh'] as const) {

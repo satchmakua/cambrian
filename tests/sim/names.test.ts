@@ -9,7 +9,23 @@ import type { Biome } from '../../src/sim/terrain';
 import { createWorld, release, stepWorld, STEP, DAY_LENGTH } from '../../src/sim/world';
 import { starterCast } from '../../src/sim/cast';
 
-const BIOMES: Biome[] = ['deep', 'shallow', 'sand', 'meadow', 'wood', 'rock', 'marsh', 'desert', 'savanna', 'jungle', 'taiga', 'tundra', 'ice'];
+const BIOMES: Biome[] = [
+  'deep',
+  'shallow',
+  'sand',
+  'meadow',
+  'wood',
+  'rock',
+  'marsh',
+  'desert',
+  'savanna',
+  'jungle',
+  'taiga',
+  'tundra',
+  'ice',
+  'volcanic',
+  'alien',
+];
 
 /** A world's worth of names, given one after another as a world gives them. */
 function naming() {
@@ -47,6 +63,15 @@ const CLAIMS: Record<string, (f: NameFacts) => boolean> = {
   Ice: (f) => f.ground === 'ice',
   Rime: (f) => f.ground === 'ice',
   Fen: (f) => f.ground === 'marsh',
+  Cinder: (f) => f.ground === 'volcanic',
+  Basalt: (f) => f.ground === 'volcanic',
+  Scoria: (f) => f.ground === 'volcanic',
+  Ashen: (f) => f.ground === 'volcanic',
+  Glow: (f) => f.ground === 'alien',
+  Lumen: (f) => f.ground === 'alien',
+  Glass: (f) => f.ground === 'alien',
+  Uncanny: (f) => f.ground === 'alien',
+  Glasswood: (f) => f.ground === 'alien',
   Mire: (f) => f.ground === 'marsh',
   Bog: (f) => f.ground === 'marsh',
   Reed: (f) => f.ground === 'marsh',
@@ -92,6 +117,9 @@ const EPITHET_CLAIMS: Record<string, (f: NameFacts) => boolean> = {
   nivalis: (f) => f.ground === 'ice' || f.ground === 'tundra',
   glacialis: (f) => f.ground === 'ice',
   palustris: (f) => f.ground === 'marsh',
+  ustulatus: (f) => f.ground === 'volcanic',
+  vulcanius: (f) => f.ground === 'volcanic',
+  peregrinus: (f) => f.ground === 'alien',
   nocturnus: (f) => f.nocturnal,
   cornutus: (f) => n(f, 'horn') > 0,
   giganteus: (f) => f.size >= 2.2,

@@ -424,6 +424,25 @@ projects use.
 - **Export (stretch):** three `GLTFExporter` bakes the current creature to `.glb` for use in
   other three.js projects (e.g. *Blue Souls*).
 
+### 6.6 A planet's grounds, and where a creature is shown
+
+- **Kinds of ground:** a planet's ground is read from its climate (a Whittaker diagram of
+  warmth and rain), its height, slope and water. Two kinds are laid over that from the
+  seed and the bake alone, never from the climate levers: **volcanic** fields where the
+  ground stands high at the plates' seams, and **alien** groves on warm, wet, gentle
+  ground. So a lever never moves them, and a world's saved ground stays the same.
+- **Their rules are borrowed:** a volcanic field lives by the rock's rules (no grass or
+  fruit, a few conifers) and a grove by the wood's (grass, fruit bushes, trees). Each is a
+  new place to look at, not a new way to live; a rule of their own would be a change to
+  the simulation and would have to be judged as one.
+- **Looks follow the ground:** the ground shader, the ground cover and the plants each
+  world grows (`engine/flora.ts`) all ask the same question of a place, which ground it
+  is, so the three agree.
+- **The breeder's stage:** a creature is shown on the ground it was bred for, read from
+  its body: water for a swimmer, the marsh for an amphibian, open meadow for a flier, the
+  jungle for a glider, otherwise the ground of its covering's (fur, scales, plates…) whose
+  colour lies nearest its coat's, the way the simulation's camouflage reads a coat.
+
 ---
 
 ## 7. UX / interface

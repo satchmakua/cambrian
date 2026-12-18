@@ -7,7 +7,12 @@
  * material's (shade, turn, bare), as in the valley (plantLook.ts).
  */
 import * as THREE from 'three';
-import { speciesAt, plantDraw, type PlantRole } from '../../engine/flora';
+import {
+  plantDraw,
+  speciesOn,
+  type GroundSpecies,
+  type PlantRole,
+} from '../../engine/flora';
 import type { PlantLook } from '../plantField';
 import { pickPlants, picked, sendPicked, type Picked } from './plantsSeen';
 
@@ -35,30 +40,27 @@ export function plantWarmth(celsius: number): number {
 }
 
 /**
- * Which species of a role the `i`th plant of a planet is, given how warm its ground is.
+ * Which species of a role the `i`th plant of a planet is, given how warm its ground is
+ * and what grows there (a ground's own species, `groundFloraOf`, stand on it and nowhere
+ * else).
  *
- * @param looks - The role's meshed species.
+ * @param species - The role's species, in the order of its looks.
  * @param seed - The planet's seed.
  * @param role - The role.
  * @param i - The plant's index among its role's.
  * @param warmth - Its ground's warmth (`plantWarmth`).
+ * @param ground - Its ground.
  * @returns The index of its look (0 if the role has none).
  */
 export function planetLookAt(
-  looks: readonly PlantLook[],
+  species: readonly GroundSpecies[],
   seed: number,
   role: PlantRole,
   i: number,
   warmth: number,
+  ground: string,
 ): number {
-  return Math.max(
-    0,
-    speciesAt(
-      looks.map((l) => l.species),
-      plantDraw(seed, role, i),
-      warmth,
-    ),
-  );
+  return Math.max(0, speciesOn(species, plantDraw(seed, role, i), warmth, ground));
 }
 
 /** A planet's plants of one role, drawn by species. */

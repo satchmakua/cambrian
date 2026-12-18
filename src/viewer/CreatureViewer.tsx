@@ -41,6 +41,8 @@ import { StagePost } from './StagePost';
 import {
   SCENE_LOOKS,
   STAGE_SCENES,
+  SCENE_FRAME,
+  coatColour,
   placeOf,
   swims,
   type StagePlace,
@@ -64,8 +66,9 @@ function devHead(): boolean {
 const DEV_MEASURE = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('forcestage') === '1';
 
 /**
- * Dev builds take `?stageset=forest|meadow` to show every creature in one scene, to
- * compare them; otherwise each is shown where it would live (stageLook.ts `placeOf`).
+ * Dev builds take `?stageset=<scene>` (any of stageLook.ts `STAGE_SCENES`: forest,
+ * meadow, desert, ice, volcanic, alien…) to show every creature in one scene, to compare
+ * them; otherwise each is shown where it would live (stageLook.ts `placeOf`).
  */
 const SCENE_OVERRIDE: StageScene | null = ((): StageScene | null => {
   if (!import.meta.env.DEV || typeof location === 'undefined') return null;
@@ -278,9 +281,13 @@ export function CreatureViewer({
   // the breeder's set, from where the creature would live, and how much post-processing
   // the graphics allow
   const place = useMemo((): StagePlace => {
-    const own = placeOf(traitsOf(phenotype));
+    const g = phenotype.genomeRef;
+    const own = placeOf(traitsOf(phenotype), {
+      covering: g.covering.type,
+      coat: coatColour(g.palette),
+    });
     const scene = SCENE_OVERRIDE ?? own.scene;
-    return { scene, wades: own.wades && scene === 'meadow' };
+    return { scene, wades: own.wades && SCENE_FRAME[scene] === 'lake' };
   }, [phenotype]);
   const look = SCENE_LOOKS[place.scene];
   const post = backdrop ? 'off' : quality.stagePost;
@@ -337,8 +344,9 @@ export function CreatureViewer({
       skin: skinMode,
       motion,
       pace,
+      stage: place.scene,
     };
-  }, [phenotype, skinMode, motion, pace]);
+  }, [phenotype, skinMode, motion, pace, place]);
 
   // explicit framing from the creature's bounds
   const { center, size, groundY, height, footprint } = useMemo(() => {
@@ -435,6 +443,7 @@ export function CreatureViewer({
             footprint={footprint}
             shadows={quality.shadows}
             blob={quality.contactShadow === 0}
+            lite={quality.plantLite}
           />
         )}
         {post !== 'off' && (

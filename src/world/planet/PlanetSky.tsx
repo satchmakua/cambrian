@@ -28,6 +28,7 @@ import { getQuality } from '../../ui/settings';
 import { airRadius, atmosphereMaterial, setAir } from './atmosphere';
 import { airOf, sunlightAt } from './scattering';
 import { CAMERA, LOOK } from './GlobeCamera';
+import { groveHue } from '../../engine/flora';
 import { cellsFor, cloudMaterial, freshWaterGeometry, freshWaterMaterial, GROUND_SEASON, groundMaterial, seaGeometry, seaMaterial, setFronts } from './planetMesh';
 import { GroundChunks } from './GroundChunks';
 
@@ -74,6 +75,11 @@ export function PlanetSky({ world, S }: { world: World; S: PlanetSurface }): Rea
     },
     [groundMat, freshMat, clouds, cloudGeo, seaMat, sky, airGeo],
   );
+  // its alien groves' glow, the world's own (the ground's, as its plants':
+  // engine/flora.ts)
+  useLayoutEffect(() => {
+    GROUND_SEASON.glow.value.setHSL(groveHue(g.seed), 0.9, 0.5);
+  }, [g.seed]);
   // this planet's air, for every shader that takes it (set before the first frame is drawn)
   const air = useMemo(() => airOf(R, g), [R, g]);
   useLayoutEffect(() => {
@@ -117,6 +123,7 @@ export function PlanetSky({ world, S }: { world: World; S: PlanetSurface }): Rea
     // the season the ground is drawn in, and the clouds where the simulation's fronts are now
     GROUND_SEASON.yearPhase.value = yearPhase(world.time);
     GROUND_SEASON.tilt.value = S.tilt;
+    GROUND_SEASON.time.value = (GROUND_SEASON.time.value + Math.min(dt, 0.1)) % 3600;
     // the sea where it stands now (the sea-level lever): its surface, and every shore the ground draws
     const seaNow = S.seaLevel();
     GROUND_SEASON.sea.value = seaNow;
