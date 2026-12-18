@@ -16,7 +16,44 @@ export function ShareBar({
   onImport: (s: string) => void;
   onExport?: () => Promise<void> | void;
 }): ReactElement {
-  const current = encodeGenome(genome);
+  return (
+    <CodeBar
+      code={encodeGenome(genome)}
+      label="Genome string"
+      tag="CAM2"
+      loadTitle="regrow the pasted creature as a new lineage"
+      exportTitle="download this creature as a .glb 3D model"
+      onImport={onImport}
+      onExport={onExport}
+    />
+  );
+}
+
+/**
+ * A code to copy and a field to paste one into (a creature's `CAM2:`, a plant's
+ * `CAMP1:`), and, where there is one, an export of the model.
+ */
+export function CodeBar({
+  code: current,
+  label,
+  tag,
+  loadTitle,
+  exportTitle,
+  onImport,
+  onExport,
+}: {
+  code: string;
+  /** what the code is called */
+  label: string;
+  /** its prefix, shown small beside the label */
+  tag: string;
+  /** what Load does */
+  loadTitle: string;
+  /** what the export does */
+  exportTitle?: string;
+  onImport: (s: string) => void;
+  onExport?: () => Promise<void> | void;
+}): ReactElement {
   const [text, setText] = useState(current);
   const [status, setStatus] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -35,14 +72,14 @@ export function ShareBar({
     }
   };
 
-  // resync when the creature changes (promote / select / new / import); a load's own "Loaded" outlives the
-  // change it caused
+  // resync when the thing coded changes (promote / select / new / import); a load's own
+  // "Loaded" outlives the change it caused
   const loaded = useRef(false);
   useEffect(() => {
-    setText(encodeGenome(genome));
+    setText(current);
     if (loaded.current) loaded.current = false;
     else setStatus(null);
-  }, [genome]);
+  }, [current]);
 
   const copy = async () => {
     try {
@@ -69,7 +106,7 @@ export function ShareBar({
   return (
     <div className="share">
       <div className="share-row">
-        <label>Genome string <small>CAM2</small></label>
+        <label>{label} <small>{tag}</small></label>
         {status && <span className="share-status">{status}</span>}
       </div>
       <textarea
@@ -81,11 +118,11 @@ export function ShareBar({
       />
       <div className="share-actions">
         <button onClick={copy}>Copy</button>
-        <button onClick={load} disabled={!changed} title="regrow the pasted creature as a new lineage">
+        <button onClick={load} disabled={!changed} title={loadTitle}>
           Load
         </button>
         {onExport && (
-          <button onClick={exportGlb} disabled={exporting} title="download this creature as a .glb 3D model">
+          <button onClick={exportGlb} disabled={exporting} title={exportTitle}>
             {exporting ? 'Baking…' : 'Export .glb'}
           </button>
         )}

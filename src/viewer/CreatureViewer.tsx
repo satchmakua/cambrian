@@ -70,7 +70,7 @@ const DEV_MEASURE = import.meta.env.DEV && typeof location !== 'undefined' && ne
  * meadow, desert, ice, volcanic, alien…) to show every creature in one scene, to compare
  * them; otherwise each is shown where it would live (stageLook.ts `placeOf`).
  */
-const SCENE_OVERRIDE: StageScene | null = ((): StageScene | null => {
+export const SCENE_OVERRIDE: StageScene | null = ((): StageScene | null => {
   if (!import.meta.env.DEV || typeof location === 'undefined') return null;
   const v = new URLSearchParams(location.search).get('stageset');
   return STAGE_SCENES.find((s) => s === v) ?? null;
@@ -138,9 +138,11 @@ const BEARING = Math.atan2(0.52, 0.78);
  * Frames the creature in the part of the stage its cards leave open (clearing.ts): the camera's
  * picture is shifted there, and drawn smaller where that part is smaller than the stage. Measured
  * again whenever the stage or a card changes size, or a card comes or goes. The orbit still turns
- * about the creature's middle.
+ * about the creature's middle. (The plant breeder's stage frames its plant the same way.)
+ *
+ * @returns Nothing drawn.
  */
-function Lens({
+export function Lens({
   covers,
   onClearing,
 }: {
@@ -503,8 +505,12 @@ export function CreatureViewer({
   );
 }
 
-/** Tells when the canvas has drawn its first frame. */
-function FirstFrame({ onDrawn }: { onDrawn: () => void }): null {
+/**
+ * Tells when the canvas has drawn its first frame.
+ *
+ * @returns Nothing drawn.
+ */
+export function FirstFrame({ onDrawn }: { onDrawn: () => void }): null {
   const told = useRef(false);
   useFrame(() => {
     if (told.current) return;

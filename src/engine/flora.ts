@@ -31,6 +31,8 @@ export interface PlantSpecies {
   abundance: number;
   /** the warmth it suits, -1 (cold) … 1 (hot) */
   warmth: number;
+  /** a plant the player bred and sowed in its place (sow.ts): its looks are theirs */
+  sown?: boolean;
 }
 
 /** A world's species, by role. */
@@ -99,7 +101,7 @@ const WANDER = {
   macro: 0,
 };
 /** a fruit bush must have somewhere to hang the fruit the simulation grows on it */
-const BUSH_FRUIT = 12;
+export const BUSH_FRUIT = 12;
 const ABUNDANCE = [1, 0.5, 0.3, 0.2];
 
 /**

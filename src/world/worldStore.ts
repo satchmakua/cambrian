@@ -34,6 +34,10 @@ import type { Found } from '../sim/discoveries';
 import { adopt, letGo, linesOf, type Line } from '../sim/lines';
 import { awayDigest, awaySeconds, type PassWatch } from '../sim/away';
 import type { SimHost } from './simHost';
+import type { PlantGenome } from '../engine/plant';
+import type { PlantRole } from '../engine/flora';
+import { encodePlant } from '../engine/plantShare';
+import { sow, unsow } from '../engine/sow';
 
 let WORLD: World | null = null;
 /** the fast-forward in flight: its worker, and whether the valley was running when it began */
@@ -605,6 +609,25 @@ interface WorldUi {
   /** the breeder sent its creature here to be released: the World opens with the release card up */
   arriving: boolean;
   setArriving: (v: boolean) => void;
+  /**
+   * the plant breeder sent a plant here to be sown: the World opens with the sowing card
+   * up (null: none)
+   */
+  sowing: PlantGenome | null;
+  setSowing: (g: PlantGenome | null) => void;
+  /**
+   * Sow a plant in the world: in the place of the `slot`th of its role's species there,
+   * its looks the plant's from then on (engine/sow.ts; the simulation is untouched). Kept
+   * with the world.
+   */
+  sowPlant: (g: PlantGenome, role: PlantRole, slot: number) => void;
+  /** Take a sown plant back: the world's own species grows in its place again. */
+  unsowPlant: (role: PlantRole, slot: number) => void;
+  /**
+   * counts the changes to the world's sown plants (the plant renderers draw again on a
+   * change)
+   */
+  sownAt: number;
   /** the goals card is open (GoalsCard.tsx) */
   goalsOpen: boolean;
   setGoalsOpen: (v: boolean) => void;
@@ -1012,6 +1035,23 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   },
   arriving: false,
   setArriving: (arriving) => set({ arriving }),
+  sowing: null,
+  setSowing: (sowing) => set({ sowing }),
+  sowPlant: (g, role, slot) => {
+    const w = getWorld();
+    w.sown = sow(w.sown, { role, slot, plant: encodePlant(g) });
+    set((s) => ({ sownAt: s.sownAt + 1, sowing: null }));
+    autosave();
+  },
+  unsowPlant: (role, slot) => {
+    const w = getWorld();
+    const left = unsow(w.sown, role, slot);
+    if (left.length > 0) w.sown = left;
+    else delete w.sown;
+    set((s) => ({ sownAt: s.sownAt + 1 }));
+    autosave();
+  },
+  sownAt: 0,
   goalsOpen: false,
   setGoalsOpen: (goalsOpen) => set({ goalsOpen }),
   passedGoals: [],

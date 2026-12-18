@@ -47,7 +47,7 @@ species that changed most and what happened, each a click from the camera.
 **a planet of your own design**. The game opens on a **main menu**: Continue, New game (name,
 first creature, a valley or a planet, its seed, its cast, its size, or a scenario), Load
 game, Codex, Bestiary, Settings, Controls, Quit. `Esc` opens the in-game menu (save, load, settings,
-exit) over any of its three screens. A new player's first game can be **guided**: ten minutes or less from
+exit) over any of its four screens. A new player's first game can be **guided**: ten minutes or less from
 breeding three generations to letting them into a valley, watching them meet a hunter, passing a year and
 reading what it did. The **Codex** keeps what your worlds discover by their
 own evolution across every game (a line that takes to the air, fish that come ashore, a new
@@ -84,6 +84,15 @@ laid over it), or as a short clip of its line changing, recorded by the browser 
   in the boreal forest by its coat's colour, scales in the desert, plates on a volcanic
   field, slime in the marsh, a crystal body in an alien grove, a glider in the jungle, a
   swimmer in a lake's shallows, each place with its own floor, light, plants and stones.
+- **Plants.** The same loop for plants: a tray of nine seedlings grown from a plant's
+  genes, from any of eleven stocks (broadleaf, conifer, palm, fern, reed, cactus, vine,
+  fungus, and the coil, glass spire and glowing bladder that are not of this earth). Each
+  stands on the ground its kind grows on, with its own family tree and a `CAMP1:` code
+  to copy and paste. **Sow** sends it into the world in the place of one of that
+  world's tree, conifer, fruit bush or ground-cover species (on a planet, one of a
+  ground's own): it grows wherever that species grew, as thickly, and stays there in the
+  saved world. A sown plant changes the look of the world only; what lives there is
+  untouched.
 - **Studio.** A naturalist's bench: the creature from lateral / anterior / dorsal plates (true
   orthographic proportions, scale bars) and a face close-up, an x-ray skeleton, an inspector, a
   motion preview (walk / run / eat / sleep), and the **type specimens**: every morphotype side by side.

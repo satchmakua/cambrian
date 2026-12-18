@@ -21,6 +21,7 @@ import { ShareCard } from './ShareCard';
 import { wasLetIn } from '../sim/lines';
 import { YourLines } from './YourLines';
 import { GoalsCard, InsightBar } from './GoalsCard';
+import { SowCard } from './SowCard';
 import { reached, sightOf } from '../ui/goals';
 import { insightOf, savingFor } from '../ui/profile';
 import { unlockName } from '../ui/unlockWords';
@@ -226,7 +227,24 @@ function Bar({ label, v, color }: { label: string; v: number; color: string }) {
  * The world's screen: the scene, the HUD, the panels and cards, the clock, the god-mode tools and the
  * chronicle.
  */
-export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu, onStatus }: { founder: Genome; lineageRoot?: Genome | null; onExit: () => void; onAdopt: (g: Genome) => void; onMenu?: () => void; onStatus?: (s: StageStatus) => void }): ReactElement {
+export function WorldView({
+  founder,
+  lineageRoot = null,
+  onExit,
+  onPlants,
+  onAdopt,
+  onMenu,
+  onStatus,
+}: {
+  founder: Genome;
+  lineageRoot?: Genome | null;
+  onExit: () => void;
+  /** to the plant breeder */
+  onPlants?: () => void;
+  onAdopt: (g: Genome) => void;
+  onMenu?: () => void;
+  onStatus?: (s: StageStatus) => void;
+}): ReactElement {
   const speed = useWorldUi((s) => s.speed);
   const running = useWorldUi((s) => s.running);
   // (the warp this machine really reaches, said once a speed has had a few seconds to settle)
@@ -263,6 +281,9 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
   const [arrived] = useState(() => useWorldUi.getState().arriving);
   useEffect(() => useWorldUi.getState().setArriving(false), []);
   const [releasing, setReleasing] = useState(arrived);
+  // the sowing card: the plant breeder sent a plant here to be sown (up until it is sown,
+  // put away or the world left: GameScreens.tsx)
+  const sowing = useWorldUi((s) => s.sowing);
   const [releaseN, setReleaseN] = useState(RELEASE_N);
   // what it is, for the card: how it lives decides where it may stand
   const founderTraits = useMemo(() => bodyOf(founder).traits, [founder]);
@@ -524,7 +545,7 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
     setReleasing(false);
     if (useWorldUi.getState().chronicle) useWorldUi.getState().dismissChronicle();
   }, [goalsOpen]);
-  const otherCard = passOpen || releasing || !!chron || !!ff;
+  const otherCard = passOpen || releasing || !!chron || !!ff || !!sowing;
   useEffect(() => {
     if (otherCard) useWorldUi.getState().setGoalsOpen(false);
   }, [otherCard]);
@@ -752,6 +773,11 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
         <h1>Cambrian</h1>
         <nav className="tabs">
           <button onClick={onExit} data-guide="breed-tab">Breed</button>
+          {onPlants && (
+            <button onClick={onPlants} title="breed plants, and sow them in the world">
+              Plants
+            </button>
+          )}
           <button className="active">World</button>
           {onMenu && (
             <button className="menu-btn" onClick={onMenu} title="menu: save, load, settings, exit (Esc)" aria-label="Menu">
@@ -1007,6 +1033,9 @@ export function WorldView({ founder, lineageRoot = null, onExit, onAdopt, onMenu
           {placing.kind === 'release' ? `Click the ground to release ${placing.count} there` : 'Click the ground to set it down there'}{' '}
           <button onClick={() => setPlacing(null)}>{placing.kind === 'release' ? 'done' : 'cancel'}</button>
         </div>
+      )}
+      {sowing && !releasing && (
+        <SowCard genome={sowing} onClose={() => useWorldUi.getState().setSowing(null)} />
       )}
       {releasing && (
         <div className="release-card">

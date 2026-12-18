@@ -28,6 +28,7 @@ import {
   type PlantLook,
   type Planted,
 } from './plantField';
+import { tellShown, useSownFlora, type Shown } from './sown';
 
 /**
  * a tree stands 6 s tall: a bird roosting at sim/stands.ts's perchHeight is in its upper
@@ -165,10 +166,9 @@ export function ValleyTrees({
 }): ReactElement {
   const q = useQuality();
   const seed = terrain.seed;
-  const looks = useMemo(
-    () => plantLooks(floraOf(seed), ['tree', 'pine', 'under']),
-    [seed],
-  );
+  // (the world's own species, with any plant the player sowed in one's place)
+  const flora = useSownFlora(() => floraOf(seed), [seed], world);
+  const looks = useMemo(() => plantLooks(flora, ['tree', 'pine', 'under']), [flora]);
   useEffect(() => () => disposeLooks(looks), [looks]);
   const mats = usePlantMaterials(1, q.plantLite);
   const fields = useMemo(() => {
@@ -207,6 +207,18 @@ export function ValleyTrees({
     };
   }, [terrain, looks, mats, seed, q.understory]);
   useEffect(() => () => Object.values(fields).forEach((f) => f.dispose()), [fields]);
+  // (where each species stands, for the camera sent to look at a sown one)
+  useEffect(() => {
+    const shown = (list: readonly Planted[]) => (): Shown[] =>
+      list.map((p) => ({ look: p.look, at: [p.x, p.y, p.z], h: p.h }));
+    const sown = (list: readonly PlantLook[]) => list.map((l) => !!l.species.sown);
+    const back = [
+      tellShown('valley-tree', 'tree', shown(fields.trees.items), sown(looks.tree)),
+      tellShown('valley-pine', 'pine', shown(fields.pines.items), sown(looks.pine)),
+      tellShown('valley-under', 'under', shown(fields.under.items), sown(looks.under)),
+    ];
+    return () => back.forEach((b) => b());
+  }, [fields, looks]);
   // (dev: a handle for headless checks — the species, the plants, the camera and its
   // controls)
   const three = useThree();
@@ -216,7 +228,11 @@ export function ValleyTrees({
       looks: Object.fromEntries(
         Object.entries(looks).map(([k, v]) => [
           k,
-          v.map((l) => ({ plan: l.species.plan, tris: l.meshes.tris })),
+          v.map((l) => ({
+            plan: l.species.plan,
+            tris: l.meshes.tris,
+            sown: !!l.species.sown,
+          })),
         ]),
       ),
       trees: fields.trees.items,
@@ -281,7 +297,8 @@ export function FruitBushes({ world }: { world: World }): ReactElement {
   const terrain = world.terrain;
   const seed = terrain.seed;
   const plants = world.plants;
-  const looks = useMemo(() => plantLooks(floraOf(seed), ['bush']).bush, [seed]);
+  const flora = useSownFlora(() => floraOf(seed), [seed], world);
+  const looks = useMemo(() => plantLooks(flora, ['bush']).bush, [flora]);
   useEffect(
     () => () =>
       looks.forEach((l) => {
@@ -308,6 +325,16 @@ export function FruitBushes({ world }: { world: World }): ReactElement {
     [items, looks, mats],
   );
   useEffect(() => () => field.dispose(), [field]);
+  useEffect(
+    () =>
+      tellShown(
+        'valley-bush',
+        'bush',
+        () => items.map((p) => ({ look: p.look, at: [p.x, p.y, p.z], h: p.h })),
+        looks.map((l) => !!l.species.sown),
+      ),
+    [items, looks],
+  );
 
   // (the berries go with their leaves along the follow camera's sightline)
   const berryMat = useMemo(

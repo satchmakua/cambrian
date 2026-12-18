@@ -21,6 +21,7 @@
  */
 import type { GroundFlora, GroundSpecies, PlantRole } from '../engine/flora';
 import type { CoveringType } from '../engine/genome';
+import type { PlantGenome } from '../engine/plant';
 import { mulberry32 } from '../engine/rng';
 import { BIOME_COLOUR } from '../sim/palette';
 import type { Biome } from '../sim/terrain';
@@ -180,6 +181,39 @@ export function placeOf(
     }
   }
   return { scene: best, wades: false };
+}
+
+/**
+ * Where a plant is shown on the plant breeder's stage: on the ground its genes call for.
+ * Anything that glows, or is of a plan not of the world we know, in an alien grove; a
+ * leafless, charred thing on a volcanic field; a cactus, or a leafless thorned thing, in
+ * the desert; a conifer in the boreal forest; a palm, a vine or a broad-leaved giant in
+ * the jungle; a reed in the marsh; a fern or a fungus on the forest floor; a flat-topped
+ * tree on the savanna; a low scrub that drops its leaves on the tundra; any other on the
+ * lakeshore meadow.
+ *
+ * @param g - The plant's genes (only these are read).
+ * @returns The scene.
+ */
+export function plantScene(
+  g: Pick<
+    PlantGenome,
+    'plan' | 'glow' | 'leaf' | 'crown' | 'thorns' | 'bark' | 'stem' | 'deciduous'
+  >,
+): StageScene {
+  const alien = g.plan === 'coil' || g.plan === 'spire' || g.plan === 'bladder';
+  if (alien || g.glow > 0.35) return 'alien';
+  const leafless = g.leaf.count === 0 && g.crown.fill < 0.05;
+  if (leafless && g.bark.light < 0.12) return 'volcanic';
+  if (g.plan === 'cactus' || (leafless && g.thorns.density > 0.4)) return 'desert';
+  if (g.plan === 'conifer') return 'taiga';
+  if (g.plan === 'palm' || g.plan === 'vine') return 'jungle';
+  if (g.plan === 'reed') return 'marsh';
+  if (g.plan === 'fern' || g.plan === 'fungus') return 'forest';
+  if (g.crown.shape === 'umbrella') return 'savanna';
+  if (g.leaf.shape === 'broad' && g.leaf.length > 1.2) return 'jungle';
+  if (g.deciduous && g.stem.height < 1.2) return 'tundra';
+  return 'meadow';
 }
 
 /**

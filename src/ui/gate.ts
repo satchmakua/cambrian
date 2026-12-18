@@ -7,6 +7,7 @@
  *            lowered and measured again (CreatureViewer, PACE)
  *   world    the valley's shaders built and a frame drawn whole, its frame rate measured (and the
  *            graphics lowered and measured again, where it was under WORLD_SMOOTH_MS)
+ *   plants   the plant's stage as the breeder's, without a litter to wait for
  *   studio   its views drawn whole
  */
 import type { StageStatus } from '../viewer/pace';
@@ -49,6 +50,11 @@ export function gateSteps(view: GameView, r: GateReports): { steps: GateStep[]; 
     ];
   };
   if (view === 'world') return { steps: [loaded, ...stage(r.world)], ready: r.world?.step === 'ready' };
+  // (the plant breeder's stage reports as the creature's does; its tray draws in a
+  // moment, unwaited)
+  if (view === 'plants') {
+    return { steps: [loaded, ...stage(r.hero)], ready: r.hero?.step === 'ready' };
+  }
   if (view === 'studio') return { steps: [loaded, stage(r.studio)[0]], ready: r.studio?.step === 'ready' };
   const { drawn, total } = r.litter;
   const litterDone = total > 0 && drawn >= total;

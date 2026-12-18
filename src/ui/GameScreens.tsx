@@ -25,6 +25,9 @@ import { swimsOnStage } from '../viewer/CreatureViewer';
 // (the valley kept in the browser is read before the screen opens: it resumes, rather than starting afresh)
 const WorldView = lazy(fetching(() => Promise.all([import('../world/WorldView'), valleyReady()]).then(([m]) => ({ default: m.WorldView }))));
 const Studio = lazy(fetching(() => import('../viewer/Studio').then((m) => ({ default: m.Studio }))));
+const PlantScreen = lazy(
+  fetching(() => import('./PlantScreen').then((m) => ({ default: m.PlantScreen }))),
+);
 import { useStore, type GameView } from './store';
 import { isOpen, lockedName, useProfile, unlockOf } from './profile';
 import { unlockSays } from './unlockWords';
@@ -165,6 +168,11 @@ export function Game(): ReactElement {
   // until it is let in: after that a pick's new shaders are the stage's own business.
   const gameView: GameView = view === 'menu' ? 'breed' : view;
   const gateKey = gameView === 'world' ? `world:${worldEpoch}` : gameView;
+  // (a plant sent to the world to be sown is put away when the game goes to another
+  // screen; not on the world view's own remount, which a new world brings)
+  useEffect(() => {
+    if (view !== 'world' && view !== 'menu') useWorldUi.getState().setSowing(null);
+  }, [view]);
   const [reports, setReports] = useState<GateReports>(NO_REPORTS);
   const [reportsFor, setReportsFor] = useState(gateKey);
   if (reportsFor !== gateKey) {
@@ -246,12 +254,25 @@ export function Game(): ReactElement {
           founder={genome}
           lineageRoot={lineageRoot}
           onExit={() => setView('breed')}
+          onPlants={() => setView('plants')}
           onMenu={openMenu}
           onAdopt={(g) => {
             adopt(g);
             setView('breed');
           }}
           onStatus={onWorldStatus}
+        />
+      </Suspense>,
+    );
+  }
+  if (view === 'plants') {
+    return screen(
+      <Suspense fallback={<ScreenLoading />}>
+        <PlantScreen
+          onView={setView}
+          onMenu={openMenu}
+          onSettings={openSettings}
+          onStatus={onHeroStatus}
         />
       </Suspense>,
     );
@@ -277,6 +298,12 @@ export function Game(): ReactElement {
               <h1>Cambrian</h1>
               <nav className="view-tabs">
                 <button className="active">Breed</button>
+                <button
+                  onClick={() => setView('plants')}
+                  title="breed plants, and sow them in the world"
+                >
+                  Plants
+                </button>
                 <button onClick={() => setView('studio')} title="inspect this creature from every angle">Studio</button>
                 <button onClick={() => setView('world')} data-guide="world-tab" title={slowMachine ? VALLEY_SLOW : 'release creatures into a living ecosystem'}>
                   World{slowMachine && <small> · slow here</small>}

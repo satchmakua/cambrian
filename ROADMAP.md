@@ -2660,7 +2660,7 @@ cast by hand from it, and plays for a clade of their own: one species and every 
 that descends from it. The last two milestones take the collection online, to a public
 showcase. This phase is built before P8–P11, in the order below.
 
-- [ ] **Y1 — The plant breeder.** A Plants tab beside Creatures, bred as creatures are.
+- [x] **Y1 — The plant breeder.** A Plants tab beside Creatures, bred as creatures are.
   - A tray of seedlings grown from P6's plant genome (`engine/plant.ts`, `growPlant`,
     `mutatePlant`): pick one, and the tray refills with its mutants. Every plan
     (broadleaf to glowing bladder) can be a starting point, and a plant shows on the
@@ -2674,6 +2674,14 @@ showcase. This phase is built before P8–P11, in the order below.
   - A plant code (`CAMP1:`), the plant twin of `CAM2:`, to copy and paste one.
   - Test: breed ten generations from three plans, sow into a valley and a planet, find the
     plant on screen, reload, and it is still there.
+  - Measured in the production build, headless (RTX), ten generations each from
+    broadleaf, cactus and glass spire in a new valley and on a new planet: a pick to its
+    nine seedlings drawn in 91 ms median (slowest 234) in the valley and 138 ms (slowest
+    330) on the planet; the sowing card up 10.6 s and 8.2 s after Sow. After the
+    camera's look, 14 of the sown spires stood in frame in the valley and 1 close up on
+    the planet; after a reload the plant was drawn in the same place in both. The valley
+    fingerprint's 12 hashes are unchanged, and a sown world's hash matches an unsown
+    one's after 240 s.
 - [ ] **Y2 — Your collection.** One gallery of every creature and plant the player kept.
   - **Keep** on the breeder's card and on any creature or plant card in a world: saved by
     its code with a name, the date and where it came from. Codes, not models: a body is

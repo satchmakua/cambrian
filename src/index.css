@@ -6092,3 +6092,69 @@ button.bst-copy {
   background: var(--nacre, var(--tier));
   box-shadow: 0 0 6px var(--tier-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
+
+/* --- the plant breeder, and sowing a plant in the world --- */
+
+/* the seedlings stand on dark soil in their slots: no tier frames, no stat tells */
+.plant-tray .thumb {
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgba(40, 34, 22, 0.55),
+    rgba(5, 16, 28, 0.2) 70%
+  );
+}
+
+.plant-tray .tells span {
+  color: var(--muted);
+  text-transform: none;
+}
+
+.sow-card .sow-roles {
+  display: flex;
+  margin-bottom: 9px;
+}
+
+.sow-card .sow-roles button {
+  flex: 1;
+  padding: 4px 8px;
+}
+
+.sow-places {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.sow-places button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 10px;
+  text-align: left;
+  white-space: normal;
+}
+
+.sow-places button span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sow-places button.active span {
+  color: inherit;
+}
+
+.sow-places button em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--gold-rim);
+}
+
+.sow-card .release-row .go {
+  margin-right: auto;
+}

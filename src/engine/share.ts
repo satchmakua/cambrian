@@ -78,7 +78,14 @@ export function decodeGenome(input: string): Genome {
 
 // --- canonical JSON (stable key order) --------------------------------------
 
-function canonicalize(value: unknown): unknown {
+/**
+ * A value with every object's keys sorted (arrays keep their order, undefined is left
+ * out), so the same thing always writes the same JSON.
+ *
+ * @param value - The value.
+ * @returns Its canonical copy.
+ */
+export function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize); // preserve array order
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};

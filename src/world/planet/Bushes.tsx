@@ -29,6 +29,7 @@ import { plantMaterial } from '../plantLook';
 import { BUSH_TALL } from '../ValleyPlants';
 import { PICK_EVERY, PICK_MOVE, PLANT_NEAR, pickPlants, picked, sendPicked, type Picked } from './plantsSeen';
 import { PlanetPlants, planetLookAt, plantWarmth } from './planetPlants';
+import { tellShown, useSownFlora } from '../sown';
 
 const O = new THREE.Object3D();
 const BASIS = new THREE.Matrix4();
@@ -68,7 +69,8 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   const q = useQuality();
   const plants = world.plants;
   const n = plants.length;
-  const flora = useMemo(() => groundFloraOf(ground.seed).bush, [ground.seed]);
+  // (a ground's own species, with any plant the player sowed in one's place)
+  const flora = useSownFlora(() => groundFloraOf(ground.seed), [ground.seed], world).bush;
   const looks = useMemo(
     () => plantLooks({ tree: [], pine: [], bush: flora, under: [] }, ['bush']).bush,
     [flora],
@@ -156,6 +158,22 @@ export function Bushes({ world, ground }: { world: World; ground: PlanetGround }
   const set = useMemo(
     () => new PlanetPlants(looks, kept.lookOf, kept.bush, kept.at, bushMat),
     [looks, kept, bushMat],
+  );
+  // (where each species stands, for the camera sent to look at a sown one)
+  useEffect(
+    () =>
+      tellShown(
+        'planet-bush',
+        'bush',
+        () =>
+          kept.lookOf.map((look, i) => ({
+            look,
+            at: [kept.at[i * 3], kept.at[i * 3 + 1], kept.at[i * 3 + 2]] as const,
+            h: 0,
+          })),
+        flora.map((s) => !!s.sown),
+      ),
+    [kept, flora],
   );
   useEffect(() => {
     set.tint((i) => [0.88 + 0.24 * unitHash(ground.seed, 0xb05e, plants[i].id), 0, 0]);

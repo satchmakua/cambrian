@@ -16,6 +16,7 @@
  */
 import type { Genome } from '../engine/genome';
 import { decodeGenome, encodeGenome } from '../engine/share';
+import { checkSown } from '../engine/sow';
 import { bodyOf, createPlanet, createWorld, log, type Corpse, type Creature, type Egg, type Species, type World } from './world';
 import { BAKE_VERSION, SPEC_DEFAULTS, type PlanetSpec } from './planetBake';
 import type { PlanetSurface } from './planetSurface';
@@ -67,6 +68,7 @@ interface SavedWorld {
   scenario?: World['scenario'];
   found?: World['found'];
   pace?: World['pace'];
+  sown?: World['sown'];
 }
 
 /**
@@ -124,6 +126,8 @@ export function saveWorld(w: World): string {
     ...(w.found ? { found: w.found } : {}),
     // (likewise a world at its own pace)
     ...(w.pace ? { pace: w.pace } : {}),
+    // (likewise a world the player has sown no plant in)
+    ...(w.sown && w.sown.length > 0 ? { sown: w.sown.map((s) => ({ ...s })) } : {}),
   };
   return JSON.stringify(out);
 }
@@ -207,6 +211,10 @@ export function loadWorld(json: string): World {
   applySea(w, false);
   w.scenario = s.scenario ? { ...s.scenario } : null;
   if (s.pace === 'quick') w.pace = 'quick';
+  // (a plant whose code no longer reads is left out, and the world's own species grows in
+  // its place)
+  const sown = checkSown(s.sown);
+  if (sown) w.sown = sown;
   if (s.found) w.found = { list: s.found.list.map((f) => ({ ...f })), ...(s.found.lands ? { lands: [...s.found.lands] } : {}) };
   // (a world saved before god mode runs itself)
   if (s.god) w.god = { on: !!s.god.on, mutation: Number.isFinite(s.god.mutation) ? s.god.mutation : 1, immigration: s.god.immigration !== false, forced: s.god.forced ? { ...s.god.forced } : null };
