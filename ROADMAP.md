@@ -2637,8 +2637,8 @@ six widen the worlds.
     stomach. The aim is a race that can be watched, such as taller trees and longer necks.
   - Plant species get what animal species have: a name, a card, a place in the tree of
     life, moments when they split or die out, and pages in the bestiary.
-  - The breeder can breed a plant from a tray of seedlings and sow it in a world, as an
-    animal is released.
+  - Plants bred in the plant breeder (Y1) and sown in a world live and evolve like any
+    other.
   - Changes the sim on purpose: the valley fingerprint is rebaselined once, behind a
     switch that, when off, matches the old hashes. All randomness stays seeded.
   - Test: over three seeds, plants in heavily grazed areas end up measurably taller or
@@ -2651,3 +2651,87 @@ six widen the worlds.
   - Axial tilt (how hard the seasons swing), day length, the star's colour and warmth, and
     an atmosphere's thickness.
   - Alien presets that combine them with the alien and volcanic ground of P7.
+
+## Phase 10 — Make it yours
+
+Phase 9 gave the player things to do; this phase gives them things of their own. A player
+breeds plants as well as animals, keeps the best of both in a collection, builds a world's
+cast by hand from it, and plays for a clade of their own: one species and every species
+that descends from it. The last two milestones take the collection online, to a public
+showcase. This phase is built before P8–P11, in the order below.
+
+- [ ] **Y1 — The plant breeder.** A Plants tab beside Creatures, bred as creatures are.
+  - A tray of seedlings grown from P6's plant genome (`engine/plant.ts`, `growPlant`,
+    `mutatePlant`): pick one, and the tray refills with its mutants. Every plan
+    (broadleaf to glowing bladder) can be a starting point, and a plant shows on the
+    stage scene its ground calls for (P7's `stageLook.ts`).
+  - Its own family tree, like the creatures' lineage, kept in the browser.
+  - **Sow**, as a creature is released: the plant goes into a saved world and takes one of
+    that world's plant species' places in its role (tree, conifer, bush, ground cover),
+    or one of a ground's own species on a planet.
+  - Plants stay looks only until P10: the sim's stands, perches and food are untouched,
+    and the valley fingerprint does not change.
+  - A plant code (`CAMP1:`), the plant twin of `CAM2:`, to copy and paste one.
+  - Test: breed ten generations from three plans, sow into a valley and a planet, find the
+    plant on screen, reload, and it is still there.
+- [ ] **Y2 — Your collection.** One gallery of every creature and plant the player kept.
+  - **Keep** on the breeder's card and on any creature or plant card in a world: saved by
+    its code with a name, the date and where it came from. Codes, not models: a body is
+    regrown exactly from its code, so a collection of hundreds stays small.
+  - Kept in the browser's database, carried in the exported profile file, and imported
+    back from it.
+  - A `.glb` export carries its creature's or plant's code inside the file, so a `.glb`
+    can be dropped back into the game as a living creature.
+  - Older `.glb` files carry no code. Recover what can be: the seed in the file name is
+    matched against the breeder's family tree kept in the browser.
+  - Test: keep, rename and delete; export the profile, clear the browser, import it; drop
+    in a `.glb` and get the same body back.
+- [ ] **Y3 — Choose your world's cast.** New game lays out the world's slots, animals and
+  plants, and each slot can be **Random**, a **preset**, or a pick from the collection.
+  - Presets for a quick start (a savanna's grazers and hunters, a reef, an alien grove).
+  - A cast travels in a world link (`CAMW1:`) only as codes, and a link from a stranger
+    opens their creatures without adding them to the collection.
+  - Test: a world started from a hand-picked cast holds exactly those species on day one,
+    in a valley and on a planet.
+- [ ] **Y4 — Your clade.** The player plays for a side: one species they chose, and every
+  species that descends from it.
+  - Built on P1's lines (`World.adopted`): the clade is the lines and their daughters.
+  - On screen: the clade's share of the world, its tree, and its story in the chronicle.
+  - Goals for the clade (survive an ice age, take the coast, split into three), and the
+    insight they pay spent on nudging the clade or its world.
+  - A world can end: the clade's last animal dies, or it holds the world. Watching without
+    a side stays a choice.
+  - Nothing in the sim reads who the player's clade is.
+  - Test: a guided game from release to the clade's first split, and a lost game.
+- [ ] **Y5 — Online: your collection everywhere, and a showcase.** Needs an account at
+  an online database with sign-in (Supabase chosen: sign-in, a database, and rules per
+  row, with a free tier; the game stays on GitHub Pages).
+  - Sign in, and the collection is the same on every computer.
+  - **Publish** a creature or plant to a public showcase: its code, the game's own
+    generated name and the player's display name. No free text, so nothing to moderate.
+  - Browse the showcase, try any entry in the breeder or a world, and vote for the ones
+    that look best: one vote each, a board of the most liked.
+  - Everything works signed out, as today.
+  - Test: publish from one browser, find, vote for and play it from another.
+- [ ] **Y6 — The proving ground.** A leaderboard of the most successful showcase species.
+  - Each entry is set loose in the same standard world for the same time. The sim is
+    deterministic, so a claimed score can be run again by anyone and must match.
+  - Boards by way of life (grazers, hunters, swimmers, fliers) and by world kind.
+  - Test: a score posted from one browser is matched by a run in another.
+
+## Phase 11 — Forms with more range
+
+Built once everything before it feels good. The body plans hold together, and bred lines
+can grow strange; the next step is wider range inside each plan, and features worth
+looking at closely.
+
+- [ ] **S1 — Several shapes to a plan.** Each plan pulls growth toward one ideal body, so
+  every ungulate reads as a deer. Split the broad plans into several ideals: ungulates
+  into deer, pig, horse, moose, rhino and elephant; the same for other plans. Evolution
+  can slide between a plan's ideals, so a deer line can thicken into a rhino over time.
+  - Test: a contact sheet of every new ideal, and lines that cross from one to another.
+- [ ] **S2 — Articulated and alien features.** More parts, and more joints in the parts:
+  trunks, horns that branch, frills, mandibles, plated tails, and features with no
+  earthly match that still read as part of the body.
+- [ ] **S3 — A second graphics pass** on skin, light and motion, measured at 60 fps on the
+  Radeon at Low.
