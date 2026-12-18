@@ -33,6 +33,7 @@ import { goalById, type Goal } from './goals';
 import { SESSION_KEY } from './saves';
 import { checkBestiary, recordWorld, type BestiaryEntry } from './bestiary';
 import type { World } from '../sim/world';
+import { taxonOf } from '../sim/taxa';
 
 export const PROFILE_KEY = 'cambrian.profile.v1';
 /** the bestiary's own key */
@@ -160,15 +161,15 @@ export function isOpen(p: Profile, kind: UnlockKind, ref: string): boolean {
 }
 
 /**
- * What a locked choice says of itself in a list: "dragon · 3 insight" (its name alone if open).
+ * What a locked choice says of itself in a list: "Draconia · 3 insight" (its name alone if open).
  *
  * @param p - The profile.
  * @param kind - What sort it is.
  * @param ref - Which one.
- * @param name - Its name.
+ * @param name - Its name (a kind's: its group's, taxa.ts).
  * @returns The name, with its price when locked.
  */
-export function lockedName(p: Profile, kind: UnlockKind, ref: string, name = ref): string {
+export function lockedName(p: Profile, kind: UnlockKind, ref: string, name = kind === 'kind' ? taxonOf(ref) : ref): string {
   if (isOpen(p, kind, ref)) return name;
   return `${name} · ${unlockOf(kind, ref)?.cost ?? 0} insight`;
 }

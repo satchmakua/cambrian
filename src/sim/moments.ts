@@ -20,6 +20,7 @@ import {
 import type { LineReturn } from './away';
 import { discoveryById } from './discoveries';
 import { lineRoots } from './lines';
+import { shownName, shownText } from './called';
 
 /** A kind of moment: a split, a new name, a discovery, or the end of a line. */
 export type MomentKind = 'split' | 'renamed' | 'discovery' | 'lost';
@@ -187,13 +188,13 @@ export function momentsSince(mark: Mark, w: World): Moment[] {
     if (!p) continue;
     // (one key for either: a stock that took a new name, died out, wandered back in and changed again names
     // its later form as what it became, and the first reads as a branch then)
-    if (p.evolvedInto === sp.id) add('renamed', sp.firstSeen, sp, 'A line changed', `the ${p.name} has become the ${sp.name}`, `new:${sp.id}`);
-    else add('split', sp.firstSeen, sp, 'A new species', `the ${sp.name} branched off the ${p.name}`, `new:${sp.id}`);
+    if (p.evolvedInto === sp.id) add('renamed', sp.firstSeen, sp, 'A line changed', `the ${shownName(w, p)} has become the ${shownName(w, sp)}`, `new:${sp.id}`);
+    else add('split', sp.firstSeen, sp, 'A new species', `the ${shownName(w, sp)} branched off the ${shownName(w, p)}`, `new:${sp.id}`);
   }
   for (const f of w.found?.list ?? []) {
     if (f.t <= mark.time) continue;
     const sp = f.species !== undefined ? speciesById(w, f.species) : undefined;
-    add('discovery', f.t, sp, discoveryById(f.id)?.title ?? 'A discovery', f.text, `discovery:${f.id}:${f.t}`);
+    add('discovery', f.t, sp, discoveryById(f.id)?.title ?? 'A discovery', shownText(w, f.text), `discovery:${f.id}:${f.t}`);
   }
   for (const sp of w.species) {
     if (sp.extinctAt === null || sp.evolvedInto !== null || sp.extinctAt <= mark.time || lineLives(w, sp)) continue;
@@ -202,8 +203,8 @@ export function momentsSince(mark: Mark, w: World): Moment[] {
     // player is told of their own all the same: that the last of it has died, and not that it is over)
     const strays = sp.parent === null && w.god.immigration;
     if (strays && !mine.has(sp.id)) continue;
-    if (strays) add('lost', sp.extinctAt, sp, 'The last of a line', `the last ${sp.name} here has died; others of its kind may yet wander in`, `lost:${sp.id}:${sp.extinctAt}`);
-    else add('lost', sp.extinctAt, sp, 'The end of a line', `the last ${sp.name} has died, and its line with it`, `lost:${sp.id}:${sp.extinctAt}`);
+    if (strays) add('lost', sp.extinctAt, sp, 'The last of a line', `the last ${shownName(w, sp)} here has died; others of its kind may yet wander in`, `lost:${sp.id}:${sp.extinctAt}`);
+    else add('lost', sp.extinctAt, sp, 'The end of a line', `the last ${shownName(w, sp)} has died, and its line with it`, `lost:${sp.id}:${sp.extinctAt}`);
   }
   return out.sort((a, b) => a.t - b.t || ORDER[a.kind] - ORDER[b.kind]);
 }
@@ -229,7 +230,7 @@ export function returnMoments(
     const sp = speciesById(w, r.species);
     if (!sp || r.lost <= since) continue;
     const text =
-      `the last ${sp.name} here died on day ${dayNumber(r.lost)}, ` +
+      `the last ${shownName(w, sp)} here died on day ${dayNumber(r.lost)}, ` +
       `and others of its kind wandered back in on day ${dayNumber(r.back)}`;
     out.push({
       key: `lost:${sp.id}:${r.lost}`,

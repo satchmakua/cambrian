@@ -18,6 +18,7 @@ import type { CoveringType } from '../engine/genome';
 import { MORPHOTYPE_IDS } from '../engine/random';
 import { encodeGenome } from '../engine/share';
 import { speciesTier, type Tier } from '../sim/rarity';
+import { calledOf, cleanName, latinOf } from '../sim/called';
 import { bodyOf, dayNumber, speciesById, type Species, type World } from '../sim/world';
 
 /** Where a species lives, as the checklist sorts it. */
@@ -41,10 +42,15 @@ export const CODE_BUDGET = 480_000;
 export interface BestiaryEntry {
   /** how it is known again: its world's seed, its id there, and its founder's hash */
   key: string;
-  /** its common name: "Ash-backed Stilt-hart" (from a world before names: "rodent α") */
+  /**
+   * its common name, as its world keeps it and never shows it (from a world before
+   * names: "rodent α"); the page shows the player's name for it, else its binomial
+   */
   name: string;
-  /** its binomial: "Dolichocerus cinereus" (none from a world before names) */
+  /** its binomial: "Dolichocerus cinereus" (none on a page from before binomials) */
   latin: string | null;
+  /** the name the player gave it in its world (null: none) */
+  called: string | null;
   kind: string;
   tier: Tier;
   realm: Realm;
@@ -58,13 +64,13 @@ export interface BestiaryEntry {
   day: number;
   /** when it was written in (the browser's clock) */
   found: number;
-  /** the species it came from (its common name), if any */
+  /** the species it came from (its binomial), if any */
   ancestor: string | null;
   /** bred by the player, in the breeder */
   bred: boolean;
   /** died out (not just renamed) */
   extinct: boolean;
-  /** what its whole line became (its common name), if that is how its name ended */
+  /** what its whole line became (its binomial), if that is how its name ended */
   became: string | null;
   /** its founder, as a `CAM2:` code (null once let go: see trimBestiary) */
   code: string | null;
@@ -137,7 +143,8 @@ export function entryOf(w: World, sp: Species, at: { world: string; now: number 
   return {
     key,
     name: sp.name.slice(0, 80),
-    latin: sp.latin?.slice(0, 80) ?? null,
+    latin: latinOf(w, sp).slice(0, 80),
+    called: calledOf(w, sp.id) ?? null,
     kind: sp.kind,
     tier: speciesTier(sp),
     realm: realmOf(t),
@@ -156,19 +163,21 @@ export function entryOf(w: World, sp: Species, at: { world: string; now: number 
 }
 
 /**
- * A species' common name, by its id.
+ * A species' binomial, by its id.
  *
  * @param w - Its world.
  * @param id - Its id, or null.
- * @returns The name, or null where there is none.
+ * @returns The binomial, or null where there is no such species.
  */
 function nameOf(w: World, id: number | null): string | null {
-  return id === null ? null : (speciesById(w, id)?.name.slice(0, 80) ?? null);
+  const sp = id === null ? undefined : speciesById(w, id);
+  return sp ? latinOf(w, sp).slice(0, 80) : null;
 }
 
 /** what each species was last written in as (by its object): its key, and how it had ended */
 const NOTED = new WeakMap<Species, string>();
-const endOf = (sp: Species) => `${sp.extinctAt !== null}:${sp.evolvedInto ?? ''}`;
+const endOf = (w: World, sp: Species): string =>
+  `${sp.extinctAt !== null}:${sp.evolvedInto ?? ''}:${calledOf(w, sp.id) ?? ''}`;
 
 /**
  * Write a world's species into the bestiary: each it does not hold yet, and how each it holds has ended
@@ -185,7 +194,7 @@ export function recordWorld(list: readonly BestiaryEntry[], w: World, at: { worl
   let out: BestiaryEntry[] | null = null;
   let index: Map<string, number> | null = null;
   for (const sp of w.species) {
-    const end = endOf(sp);
+    const end = endOf(w, sp);
     if (NOTED.get(sp) === end) continue;
     if (!index) index = new Map(list.map((e, i) => [e.key, i]));
     const { key } = codeOf(w, sp);
@@ -198,9 +207,13 @@ export function recordWorld(list: readonly BestiaryEntry[], w: World, at: { worl
       const e = (out ?? list)[i];
       const extinct = sp.extinctAt !== null && sp.evolvedInto === null;
       const became = nameOf(w, sp.evolvedInto);
-      if (e.extinct !== extinct || e.became !== became) {
+      // (and its names as the page shows them: a page from before binomials takes them)
+      const latin = latinOf(w, sp).slice(0, 80);
+      const called = calledOf(w, sp.id) ?? null;
+      const ancestor = nameOf(w, sp.parent);
+      if (e.extinct !== extinct || e.became !== became || e.latin !== latin || e.called !== called || e.ancestor !== ancestor) {
         if (!out) out = [...list];
-        out[i] = { ...e, extinct, became };
+        out[i] = { ...e, extinct, became, latin, called, ancestor };
       }
     }
     NOTED.set(sp, end);
@@ -294,6 +307,7 @@ export function checkBestiary(v: unknown): BestiaryEntry[] {
       key,
       name,
       latin: str(o.latin, 80),
+      called: typeof o.called === 'string' ? cleanName(o.called) : null,
       kind,
       tier: num(o.tier, 0, 4) as Tier,
       realm,

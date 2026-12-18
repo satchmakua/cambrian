@@ -6158,3 +6158,77 @@ button.bst-copy {
 .sow-card .release-row .go {
   margin-right: auto;
 }
+
+/* --- a name the player gives -------------------------------------------------- */
+
+/* a binomial is set in italics; a name the player gave, upright. The quill sits
+   after either */
+.name-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name-editor button.mini {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.name-editor:hover button.mini,
+.name-editor button.mini:focus-visible {
+  opacity: 1;
+}
+
+.name-editor button.mini svg {
+  width: 13px;
+  height: 13px;
+}
+
+.name-editor input {
+  width: 15em;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--well-edge);
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--fg);
+  font: inherit;
+}
+
+.name-editor .refused {
+  margin-left: 6px;
+  color: #ff9a86;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* the breeder's creature, named, before its kind */
+.hud .creature-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-family: var(--f-title);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.census .sp-name i,
+.critter-head h3 i {
+  font-style: italic;
+}
+
+.hud .creature-name .unnamed {
+  color: var(--muted);
+  font-weight: 400;
+  font-style: italic;
+}

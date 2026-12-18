@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { latinOf } from '../../src/sim/called';
 import { genomeOfMorphotype } from '../../src/engine/random';
 import { decodeGenome } from '../../src/engine/share';
 import { createWorld, release, type World } from '../../src/sim/world';
@@ -21,6 +22,7 @@ const page = (i: number, over: Partial<BestiaryEntry> = {}): BestiaryEntry => ({
   key: `9:${i}:x`,
   name: `Species ${i}`,
   latin: null,
+  called: null,
   kind: 'felid',
   tier: 0,
   realm: 'land',
@@ -73,7 +75,7 @@ describe('writing a world into the bestiary', () => {
     const later = recordWorld(after, w, at)!;
     const eb = later.find((e) => e.name === b.name)!;
     expect(eb.extinct).toBe(false);
-    expect(eb.became).toBe(a.name);
+    expect(eb.became).toBe(latinOf(w, a));
     expect(later).toHaveLength(list.length);
   });
 

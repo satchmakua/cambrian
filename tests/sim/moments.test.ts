@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shownName, shownText } from '../../src/sim/called';
 import { createWorld, release, stepWorld, DAY_LENGTH, STEP, YEAR_DAYS, type Species, type World } from '../../src/sim/world';
 import { momentsSince, replayOf, thinned, MOMENT_FRAMES, REPLAY_MOST, type Mark } from '../../src/sim/moments';
 import { discoverDaily } from '../../src/sim/discoveries';
@@ -53,7 +54,7 @@ describe('moments, read off the world’s own record', () => {
     expect(ms.map((m) => m.kind)).toEqual(['split']);
     const m = ms[0];
     expect(m.species).toBe(branch.id);
-    expect(m.text).toBe(`the ${branch.name} branched off the ${sp.name}`);
+    expect(m.text).toBe(`the ${shownName(w, branch)} branched off the ${shownName(w, sp)}`);
     expect(m.t).toBe(branch.firstSeen);
     // (its ancestor's frames first, its own founding body last)
     expect(m.frames.length).toBeGreaterThanOrEqual(2);
@@ -77,7 +78,7 @@ describe('moments, read off the world’s own record', () => {
     const next = speciesOf(w, sp.evolvedInto!);
     const ms = momentsSince(mark, w);
     expect(ms.map((m) => [m.kind, m.species])).toEqual([['renamed', next.id]]);
-    expect(ms[0].text).toBe(`the ${sp.name} has become the ${next.name}`);
+    expect(ms[0].text).toBe(`the ${shownName(w, sp)} has become the ${shownName(w, next)}`);
     // (the old name has not died out: its line became the new one)
     expect(ms.some((m) => m.kind === 'lost')).toBe(false);
   });
@@ -93,7 +94,9 @@ describe('moments, read off the world’s own record', () => {
     const ms = momentsSince(mark, w);
     expect(ms.map((m) => m.kind)).toEqual(['discovery']);
     expect(ms[0].key).toBe(`discovery:gen-10:${w.found!.list[0].t}`);
-    expect(ms[0].text).toBe(w.found!.list[0].text);
+    // (the journal's line, with its species' shown name in place of its common name)
+    expect(ms[0].text).toBe(shownText(w, w.found!.list[0].text));
+    expect(ms[0].text).toContain(shownName(w, w.species.find((s) => s.id === ms0[1].species)!));
     expect(ms[0].title).toBe('Ten generations');
     expect(ms[0].species).toBe(ms0[1].species);
     expect(ms[0].frames.length).toBeGreaterThan(0);
@@ -123,7 +126,7 @@ describe('moments, read off the world’s own record', () => {
     for (const c of members(w, branch)) killCreature(w, c, true);
     const ms = momentsSince(mark, w);
     expect(ms.map((m) => [m.kind, m.species])).toEqual([['lost', branch.id]]);
-    expect(ms[0].text).toBe(`the last ${branch.name} has died, and its line with it`);
+    expect(ms[0].text).toBe(`the last ${shownName(w, branch)} has died, and its line with it`);
     expect(ms[0].frames.length).toBeGreaterThan(0);
   });
 

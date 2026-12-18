@@ -6,6 +6,7 @@
 import { stepWorld, STEP, type World } from './world';
 import { applySea } from './levers';
 import { discoveryById } from './discoveries';
+import { shownName, shownNameOf } from './called';
 import { mergeMoments, momentsSince, returnMoments, type Moment } from './moments';
 import type { AwayDigest, PassWatch } from './away';
 
@@ -159,12 +160,13 @@ export function chronicle(
     killed: t1.kills - t0.kills,
     starved: t1.starvation - t0.starvation,
     aged: t1.oldAge - t0.oldAge,
-    arose: after.species.filter((s) => !known.has(s.id)).map((s) => s.name),
+    arose: after.species.filter((s) => !known.has(s.id)).map((s) => shownName(after, s)),
     aroseIds: after.species.filter((s) => !known.has(s.id)).map((s) => s.id),
-    lost: after.species.filter((s) => s.extinctAt !== null && s.evolvedInto === null && !extinctBefore.has(s.id)).map((s) => s.name),
+    lost: after.species.filter((s) => s.extinctAt !== null && s.evolvedInto === null && !extinctBefore.has(s.id))
+      .map((s) => shownName(after, s)),
     became: after.species
       .filter((s) => s.evolvedInto !== null && !extinctBefore.has(s.id))
-      .map((s) => `${s.name} → ${after.species.find((x) => x.id === s.evolvedInto)?.name ?? '?'}`),
+      .map((s) => `${shownName(after, s)} → ${shownNameOf(after, s.evolvedInto ?? undefined, '?')}`),
     stillborn: (t1.stillborn ?? 0) - (t0.stillborn ?? 0),
     population: [before.pop, after.creatures.length],
     found: (after.found?.list ?? []).filter((f) => f.t > before.time).map((f) => discoveryById(f.id)?.title ?? f.id),

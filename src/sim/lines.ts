@@ -15,6 +15,7 @@ import {
   type Species,
   type World,
 } from './model';
+import { shownName } from './called';
 
 /** One of the player's lines, as the list shows it. */
 export interface Line {
@@ -115,8 +116,8 @@ export function linesOf(w: World): Line[] {
     out.push({
       root: id,
       lead: lead.id,
-      name: lead.name,
-      first: root.name,
+      name: shownName(w, lead),
+      first: shownName(w, root),
       hue: lead.hue,
       alive: here.reduce((n, s) => n + count(s), 0),
       species: here.length,

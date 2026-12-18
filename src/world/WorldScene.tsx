@@ -32,7 +32,7 @@ import { SimDriver } from './SimDriver';
 import { carry } from '../sim/god';
 import { StudioEnvironment } from '../viewer/StudioEnvironment';
 import { getQuality, useQuality } from '../ui/settings';
-import { useStore } from '../ui/store';
+import { breederName, useStore } from '../ui/store';
 
 /** The sun's shadow map is redrawn once in this many frames (see DayNight). */
 export const SHADOW_EVERY = 2;
@@ -643,7 +643,7 @@ function GroundPicker({ world }: { world: World }) {
       const at = groundHit(world.terrain, ray.ray);
       if (!at) return;
       const ui = useWorldUi.getState();
-      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root, true);
+      if (placing.kind === 'release') ui.releaseGenome(placing.genome, placing.count, at, placing.root, true, breederName(placing.genome));
       else {
         // (carried: set down at the click, and the placing is done)
         const c = world.creatures.find((x) => x.id === placing.id);

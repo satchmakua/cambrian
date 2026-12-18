@@ -13,6 +13,17 @@ import type { Genome } from '../../engine/genome';
 import { usePortrait } from '../../viewer/portrait';
 import { TIERS, type Tier } from '../../sim/rarity';
 import { kindWords } from '../../world/speciesWords';
+import { taxonOf } from '../../sim/taxa';
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * What a page is headed by: the player's name, the binomial, or (a page from before
+ * both) the group.
+ *
+ * @param e - The page.
+ * @returns The name.
+ */
+const shownOf = (e: BestiaryEntry): string => e.called ?? e.latin ?? taxonOf(e.kind);
 import { COVERINGS, FORM_COUNT, formKey, formsFound, KINDS, REALMS, type BestiaryEntry, type Realm } from '../bestiary';
 import { useProfile } from '../profile';
 import { Icon } from './icons';
@@ -49,14 +60,14 @@ function Page({ e }: { e: BestiaryEntry }): ReactElement {
         {url ? <img src={url} alt="" /> : <div className={genome ? 'ph' : 'ph lost'}>{genome ? '' : 'no specimen kept'}</div>}
         <span className="bst-tier">{t.name}</span>
       </div>
-      <h4>{e.name}</h4>
+      <h4>{e.called ?? (e.latin ? <i>{e.latin}</i> : taxonOf(e.kind))}</h4>
       <p className="bst-kind">
-        {e.latin ? (
+        {e.called && e.latin ? (
           <>
             <i>{e.latin}</i>, {kindWords(e.kind)}
           </>
         ) : (
-          kindWords(e.kind)
+          capital(kindWords(e.kind))
         )}
         {e.bred && <em> · bred</em>}
       </p>
@@ -115,12 +126,12 @@ function Checklist({ found }: { found: Map<string, Tier> }): ReactElement {
       </div>
       {KINDS.map((k) => (
         <div key={k} className="bst-check-row" role="row">
-          <span className="bst-check-kind">{k}</span>
+          <span className="bst-check-kind">{taxonOf(k)}</span>
           {REALMS.map((r) => (
             <span key={r} className="bst-check-group">
               {COVERINGS.map((c) => {
                 const t = found.get(formKey(k, r, c));
-                return <i key={c} className={t === undefined ? 'cell' : `cell lit tier-${TIERS[t].id}`} title={`${k}, ${REALM_WORDS[r]}, ${c}: ${t === undefined ? 'not found yet' : `found (${TIERS[t].name})`}`} />;
+                return <i key={c} className={t === undefined ? 'cell' : `cell lit tier-${TIERS[t].id}`} title={`${taxonOf(k)}, ${REALM_WORDS[r]}, ${c}: ${t === undefined ? 'not found yet' : `found (${TIERS[t].name})`}`} />;
               })}
             </span>
           ))}
@@ -149,7 +160,7 @@ export default function BestiaryPanel(): ReactElement {
     () =>
       list
         .filter((e) => (kind === 'all' || e.kind === kind) && (realm === 'all' || e.realm === realm) && (tier === 'all' || e.tier === tier))
-        .sort((a, b) => (order === 'rarest' ? b.tier - a.tier : 0) || b.found - a.found || a.name.localeCompare(b.name)),
+        .sort((a, b) => (order === 'rarest' ? b.tier - a.tier : 0) || b.found - a.found || shownOf(a).localeCompare(shownOf(b))),
     [list, kind, realm, tier, order],
   );
   return (
@@ -175,7 +186,7 @@ export default function BestiaryPanel(): ReactElement {
             <option value="all">every kind</option>
             {kinds.map(([k, n]) => (
               <option key={k} value={k}>
-                {k} ({n})
+                {taxonOf(k)} ({n})
               </option>
             ))}
           </select>

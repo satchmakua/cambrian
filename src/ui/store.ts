@@ -11,6 +11,7 @@ import { breederLitter } from '../engine/selection';
 import { decodeGenome } from '../engine/share';
 import { runGenerations, steers, ZERO_PRESSURE, type Pressure } from '../engine/pressures';
 import type { LineageNode, LineageNodes } from '../engine/lineage';
+import { cleanName as cleanTyped } from '../sim/called';
 import { archiveAll, descriptorsOf, type Menagerie } from '../viewer/archive';
 import { DEFAULT_SETUP, SESSION_KEY, checkSetup, cleanName, type BreederSave, type GameSetup } from './saves';
 
@@ -145,6 +146,11 @@ interface AppState extends Session {
   newCreature: () => void;
   promote: (child: Genome) => void;
   selectNode: (id: string) => void; // revisit / branch from an ancestor
+  /**
+   * give the creature being bred a name of the player's, or take it back (null): handed
+   * on to the young picked from it, and to the species it founds when it is released
+   */
+  renameCreature: (name: string | null) => void;
   reroll: () => void;
   importString: (s: string) => void; // CAM2: → new lineage rooted at that creature
   setSymmetryMode: (mode: SymmetryMode) => void;
@@ -178,6 +184,29 @@ const seed32 = () => (Math.random() * 0xffffffff) >>> 0; // UI-layer only; engin
  * @param streamSeed - The litter's stream seed.
  * @returns The session.
  */
+/**
+ * The name the player gave the creature being bred, if this is it (null: unnamed, or
+ * another body).
+ *
+ * @param g - A genome about to be released.
+ * @returns The name, or null.
+ */
+export function breederName(g: Genome): string | null {
+  const s = useStore.getState();
+  const node = s.nodes[s.currentId];
+  return node && node.genome === g ? (node.name ?? null) : null;
+}
+
+/**
+ * The name a creature hands on to the young picked from it (none: nothing to hand on).
+ *
+ * @param parent - The creature.
+ * @returns The name, as a node's field, or nothing.
+ */
+function nameFrom(parent: LineageNode | undefined): { name?: string } {
+  return parent?.name ? { name: parent.name } : {};
+}
+
 function batch(
   nodes: LineageNodes,
   currentId: string,
@@ -387,9 +416,22 @@ export const useStore = create<AppState>((set, get) => {
           genome: child,
           parentId: state.currentId,
           generation: state.nodes[state.currentId].generation + 1,
+          ...nameFrom(state.nodes[state.currentId]),
         };
         const nodes = { ...state.nodes, [id]: node };
         const b = batch(nodes, id, state.counter + 1, state.symmetryMode, state.menagerie);
+        persistSoon(b);
+        return b;
+      }),
+
+    renameCreature: (raw) =>
+      set((state) => {
+        const cur = state.nodes[state.currentId];
+        const name = raw === null ? null : cleanTyped(raw);
+        if (!cur || (raw !== null && !name) || (cur.name ?? null) === name) return state;
+        const { name: _old, ...rest } = cur;
+        const nodes = { ...state.nodes, [cur.id]: name ? { ...rest, name } : rest };
+        const b = batch(nodes, state.currentId, state.counter, state.symmetryMode, state.menagerie);
         persistSoon(b);
         return b;
       }),
@@ -454,7 +496,7 @@ export const useStore = create<AppState>((set, get) => {
       for (let i = 1; i < path.length; i++) {
         if (path[i] === last) continue;
         const id = String(counter++);
-        nodes = { ...nodes, [id]: { id, genome: path[i], parentId, generation: start.generation + i } };
+        nodes = { ...nodes, [id]: { id, genome: path[i], parentId, generation: start.generation + i, ...nameFrom(start) } };
         parentId = id;
         last = path[i];
       }

@@ -13,6 +13,11 @@ export interface LineageLink {
   id: string; // a session-unique counter string ("0", "1", …)
   parentId: string | null; // null for a root
   generation: number;
+  /**
+   * the name the player gave it (absent: none). Display only, handed on to the young
+   * picked from it, and to the species it founds when it is released.
+   */
+  name?: string;
 }
 
 /**

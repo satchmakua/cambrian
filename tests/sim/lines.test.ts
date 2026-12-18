@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shownName } from '../../src/sim/called';
 import {
   createWorld,
   DAY_LENGTH,
@@ -61,14 +62,14 @@ describe("the player's lines", () => {
       generation: 0,
       ended: null,
     });
-    expect(l.name).toBe(speciesOf(w, root).name);
+    expect(l.name).toBe(shownName(w, speciesOf(w, root)));
     // (counted afresh: the many of the branch speak for it)
     for (const c of w.creatures.filter((x) => x.species === root).slice(0, 3))
       killCreature(w, c, false);
     expect(linesOf(w)[0]).toMatchObject({
       lead: branch,
       alive: 5,
-      first: speciesOf(w, root).name,
+      first: shownName(w, speciesOf(w, root)),
     });
   });
 

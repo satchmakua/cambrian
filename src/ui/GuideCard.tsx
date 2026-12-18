@@ -11,7 +11,7 @@ import { insightOf, UNLOCKS, useProfile } from './profile';
 import { unlockName, unlockSays } from './unlockWords';
 import { useStore } from './store';
 import { getWorld, useWorldUi } from '../world/worldStore';
-import { pluralOf } from '../sim/names';
+import { shownName, shownNameOf } from '../sim/called';
 import { DAY_LENGTH, speciesById, type World } from '../sim/world';
 
 /**
@@ -168,7 +168,8 @@ interface Card {
 function cardOf(run: GuideRun, view: string, bred: number, watch: WatchState, chronicle: { seconds: number; moments: number } | null, passing: boolean): Card {
   const w = view === 'world' ? getWorld() : null;
   const own = w && run.line !== null ? speciesById(w, run.line) : undefined;
-  const lineName = own ? pluralOf(own.name) : 'animals';
+  // (a name takes no plural: "your Dolichocerus cinereus are in the valley")
+  const lineName = own && w ? shownName(w, own) : 'animals';
   const toWorld = view === 'studio' ? 'Go back to breeding, then open the World.' : 'Open the World, at the top.';
   const letGo = view === 'studio' ? 'Go back to breeding, then press Release.' : 'Press Release, at the top.';
   switch (run.step) {
@@ -331,7 +332,7 @@ function useHunterWatch(run: GuideRun | null, on: boolean, time: number | undefi
 
 function nameOf(w: World, id: number): string {
   const c = w.creatures.find((x) => x.id === id);
-  return (c && speciesById(w, c.species)?.name) || 'animal';
+  return c ? shownNameOf(w, c.species, 'animal') : 'animal';
 }
 
 const NUMBER_WORDS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five' };

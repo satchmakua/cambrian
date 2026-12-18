@@ -24,6 +24,7 @@ import { grow, type Phenotype } from '../engine/grow';
 import type { Genome } from '../engine/genome';
 import { describe, nearestKinds, DESCRIPTOR_LABELS } from '../engine/morphospace';
 import { genomeOfMorphotype, MORPHOTYPE_IDS } from '../engine/random';
+import { glossOf, taxonOf } from '../sim/taxa';
 import { useStore, type SkinMode } from '../ui/store';
 import { CreatureMesh } from './CreatureMesh';
 import { SkeletonOverlay, BONE_COLORS } from './SkeletonOverlay';
@@ -465,7 +466,7 @@ function Inspector({ genome, phenotype, framing }: { genome: Genome; phenotype: 
         <h3>Identification</h3>
         {kinds.map((k, i) => (
           <div key={k.id} className={`kind-row${i === 0 ? ' top' : ''}`}>
-            <span>{k.id}</span>
+            <span title={glossOf(k.id)}>{taxonOf(k.id)}</span>
             <span className="kind-bar"><i style={{ width: `${Math.round(k.score * 100)}%` }} /></span>
             <span className="num">{Math.round(k.score * 100)}%</span>
           </div>
@@ -611,7 +612,7 @@ function Bestiary({
   return (
     <div className="bestiary">
       {genomes.map(({ id, g }, i) => (
-        <BestiaryCard key={id} genome={g} label={id} skinMode={skinMode} overlays={overlays} ready={i < shown} onAdopt={() => onAdopt(g)} />
+        <BestiaryCard key={id} genome={g} label={taxonOf(id)} skinMode={skinMode} overlays={overlays} ready={i < shown} onAdopt={() => onAdopt(g)} />
       ))}
     </div>
   );

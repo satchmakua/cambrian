@@ -32,6 +32,7 @@ import { valleyStore } from '../ui/valleyStore';
 import { scenarioById, startScenario } from '../sim/scenarios';
 import type { Found } from '../sim/discoveries';
 import { adopt, letGo, linesOf, type Line } from '../sim/lines';
+import { calledOf, renameSpecies, shownName, shownNameOf, shownText } from '../sim/called';
 import { awayDigest, awaySeconds, type PassWatch } from '../sim/away';
 import type { SimHost } from './simHost';
 import type { PlantGenome } from '../engine/plant';
@@ -433,7 +434,10 @@ export function bumpVersion(): void {
 /** A species as the census lists it. */
 export interface SpeciesRow {
   id: number;
+  /** what it is called: the player's name for it, or its binomial */
   name: string;
+  /** the name is the player's (not a binomial, so not set in italics) */
+  named: boolean;
   kind: string;
   hue: number;
   alive: number;
@@ -449,7 +453,10 @@ export interface SpeciesRow {
 /** A creature as its card shows it. */
 export interface CreatureCard {
   id: number;
+  /** its species' shown name */
   species: string;
+  /** that name is the player's */
+  named: boolean;
   speciesId: number;
   action: Action;
   energy: number; // 0..1
@@ -605,7 +612,7 @@ interface WorldUi {
    * place was given the camera goes to one of them. A world without the room takes as many as it can, and
    * says so.
    */
-  releaseGenome: (g: Genome, count: number, at?: { x: number; z: number } | null, root?: Genome | null, mine?: boolean) => void;
+  releaseGenome: (g: Genome, count: number, at?: { x: number; z: number } | null, root?: Genome | null, mine?: boolean, name?: string | null) => void;
   /** the breeder sent its creature here to be released: the World opens with the release card up */
   arriving: boolean;
   setArriving: (v: boolean) => void;
@@ -653,6 +660,11 @@ interface WorldUi {
    * renamed or dies out
    */
   adoptLine: (speciesId: number, on: boolean) => void;
+  /**
+   * give a species a name of the player's, or give it back its own (null): shown in its
+   * binomial's place, kept with the world, and read by nothing that steps it
+   */
+  renameSpecies: (speciesId: number, name: string | null) => void;
   /** a line said briefly under the bar ("View 1 saved"…) — null when there is none */
   notice: string | null;
   notify: (text: string | null) => void;
@@ -716,15 +728,15 @@ export function populate(w: World, founder?: Genome | null, setup: GameSetup = S
 function aboutOf(w: World, c: World['creatures'][number]): string | null {
   if (c.action === 'hunt' || c.action === 'flee' || c.action === 'mate') {
     const o = w.creatures.find((x) => x.id === c.target && x.alive);
-    return o ? speciesById(w, o.species)?.name ?? null : null;
+    return o ? shownNameOf(w, o.species, '') || null : null;
   }
   if (c.action === 'scavenge') {
     const egg = w.eggs.find((x) => x.id === c.target);
-    if (egg) return speciesById(w, egg.species)?.name ?? null;
+    if (egg) return shownNameOf(w, egg.species, '') || null;
   }
   if (c.action === 'eat' || c.action === 'scavenge') {
     const k = w.corpses.find((x) => x.id === c.target);
-    return k ? speciesById(w, k.species)?.name ?? null : null;
+    return k ? shownNameOf(w, k.species, '') || null : null;
   }
   return null;
 }
@@ -741,13 +753,14 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
     .filter((s) => s.alive > 0 || (s.extinctAt !== null && w.time - s.extinctAt < 240))
     .map((s) => ({
       id: s.id,
-      name: s.name,
+      name: shownName(w, s),
+      named: calledOf(w, s.id) !== undefined,
       kind: s.kind,
       hue: s.hue,
       alive: s.alive,
       born: s.born,
       extinct: s.extinctAt !== null,
-      became: s.evolvedInto !== null ? speciesById(w, s.evolvedInto)?.name ?? null : null,
+      became: s.evolvedInto !== null ? shownNameOf(w, s.evolvedInto, '') || null : null,
       diet: '',
       aloft: 0,
     }));
@@ -770,7 +783,8 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
       const g = growthOf(c);
       card = {
         id: c.id,
-        species: speciesById(w, c.species)?.name ?? '?',
+        species: shownNameOf(w, c.species, '?'),
+        named: calledOf(w, c.species) !== undefined,
         speciesId: c.species,
         action: c.action,
         energy: c.energy / (c.traits.maxEnergy * g),
@@ -794,7 +808,7 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
     }
   }
   return {
-    tree: w.species.map((sp) => ({ id: sp.id, name: sp.name, hue: sp.hue, parent: sp.parent, born: sp.firstSeen, extinctAt: sp.extinctAt, alive: sp.alive })),
+    tree: w.species.map((sp) => ({ id: sp.id, name: shownName(w, sp), hue: sp.hue, parent: sp.parent, born: sp.firstSeen, extinctAt: sp.extinctAt, alive: sp.alive })),
     season: seasonOf(w.time),
     hemispheres: isPlanet(w) ? { north: seasonOf(w.time), south: seasonOf(w.time + (DAY_LENGTH * YEAR_DAYS) / 2) } : null,
     dry: dryNow(w),
@@ -814,10 +828,10 @@ export function snapshotOf(w: World, selected: number | null): Snapshot {
     })(),
     species,
     tally: { ...w.tally },
-    events: w.events.slice(-40),
+    events: w.events.slice(-40).map((e) => ({ ...e, text: shownText(w, e.text) })),
     history: w.history,
     selected: card,
-    found: w.found?.list ?? [],
+    found: (w.found?.list ?? []).map((f) => ({ ...f, text: shownText(w, f.text) })),
     lines: linesOf(w),
   };
 }
@@ -1015,14 +1029,17 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
   dismissChronicle: () => set({ chronicle: null }),
   peaks: null,
   clearPeaks: () => set({ peaks: null }),
-  releaseGenome: (g, count, at, root, mine = false) => {
+  releaseGenome: (g, count, at, root, mine = false, name = null) => {
     const w = getWorld();
+    const before = w.nextId;
     const from = root ? bredFromHere(w, root) : null;
     const out = release(w, g, count, at ?? undefined, undefined, from ?? undefined);
     const home = isPlanet(w) ? 'world' : 'valley';
     if (out.length < count) get().notify(out.length === 0 ? `The ${home} is full: there is no room for any more until some of it dies` : `The ${home} is nearly full: there was room for ${out.length} of the ${count}`);
     if (out.length === 0) return;
     if (mine) adopt(w, out[0].species);
+    // (a creature named in the breeder gives its name to the species it founds here)
+    if (mine && name && out[0].species >= before) renameSpecies(w, out[0].species, name);
     changed();
     bumpVersion();
     if (mine && !at) {
@@ -1092,7 +1109,13 @@ export const useWorldUi = create<WorldUi>((set, get) => ({
     if (!(on ? adopt(w, speciesId) : letGo(w, speciesId))) return;
     changed();
     const sp = speciesById(w, speciesId);
-    if (sp) get().notify(on ? `${sp.name}: your line now — you will be told when it splits, changes or dies out` : `${sp.name} is no longer your line`);
+    if (sp) get().notify(on ? `${shownName(w, sp)}: your line now — you will be told when it splits, changes or dies out` : `${shownName(w, sp)} is no longer your line`);
+    get().refresh();
+    autosave();
+  },
+  renameSpecies: (speciesId, name) => {
+    const w = getWorld();
+    if (!renameSpecies(w, speciesId, name)) return;
     get().refresh();
     autosave();
   },

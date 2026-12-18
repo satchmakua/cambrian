@@ -539,6 +539,11 @@ export interface World {
    * nothing in the sim may read it.
    */
   sown?: SownPlant[];
+  /**
+   * the names the player has given species, by id (absent: none given). Shown in place
+   * of a species' binomial, and read by nothing that steps the world (see called.ts).
+   */
+  called?: Record<number, string>;
   history: HistorySample[];
   historyTimer: number;
   fieldTimer: number;

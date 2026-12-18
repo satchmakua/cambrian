@@ -51,7 +51,8 @@ export type IconName =
   | 'record'
   | 'insight'
   | 'trilobite'
-  | 'sprout';
+  | 'sprout'
+  | 'quill';
 
 const INK = '#0f2a44';
 
@@ -287,6 +288,15 @@ const PATHS: Record<IconName, ReactElement> = {
     </>
   ),
   // a red lamp: recording
+  quill: (
+    <path
+      d="M19.8 4.2c-5.2.4-9.4 3.6-11.6 8.6l-1.9 4.6 1.3.5 1.2-2.6c3.6-.3 6.6-2.2 8.3-5.3l-2.6.2 3.4-1.9c.9-1.2 1.5-2.6 1.9-4.1zM5.6 19.8l1.1-2.4"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    />
+  ),
   record: <circle cx="12" cy="12" r="6.4" fill="#e5523d" stroke="#4a0f08" strokeWidth="1.2" />,
   // a trilobite: the bestiary
   trilobite: (

@@ -31,6 +31,8 @@ const PlantScreen = lazy(
 import { useStore, type GameView } from './store';
 import { isOpen, lockedName, useProfile, unlockOf } from './profile';
 import { unlockSays } from './unlockWords';
+import { NameEditor } from './NameEditor';
+import { glossOf, taxonOf } from '../sim/taxa';
 import { useWorldUi, valleyReady } from '../world/worldStore';
 import { fetching } from './ScreenBoundary';
 import { noGpu, settleGraphics, slowGpuHint } from './gpu';
@@ -112,6 +114,10 @@ export function Game(): ReactElement {
   const phenotype = useMemo(() => grow(genome), [genome]);
   // every hook runs before the screen-switching returns below (rules of hooks)
   const vibe = useMemo(() => coherence(phenotype), [phenotype]);
+  // (what the creature is called: the player's name for it, or nothing yet. A world
+  // names the species it founds by its own lights: a binomial here would change on
+  // release)
+  const renameCreature = useStore((s) => s.renameCreature);
   // (a swimmer swims in place where a walker walks)
   const swimmer = useMemo(() => swimsOnStage(traitsOf(phenotype)), [phenotype]);
   const currentCell = useMemo(() => binKey(describe(phenotype)), [phenotype]);
@@ -325,9 +331,20 @@ export function Game(): ReactElement {
               </nav>
             </div>
             <div className="tag-row">
-              <p className="tag">
+              <h2 className="creature-name">
+                <NameEditor
+                  name={current.name ?? ''}
+                  given="no name"
+                  renamed={!!current.name}
+                  onRename={renameCreature}
+                  what="creature"
+                >
+                  {current.name ?? <span className="unnamed">unnamed</span>}
+                </NameEditor>
+              </h2>
+              <p className="tag" title={glossOf(vibe.nearest)}>
                 {vibe.score > 0.55 ? '≈ ' : '~ valley near '}
-                {vibe.nearest} · {Math.round(vibe.score * 100)}%
+                {taxonOf(vibe.nearest)} · {Math.round(vibe.score * 100)}%
               </p>
               <dl className="stats">
                 <div>
@@ -459,14 +476,17 @@ export function Game(): ReactElement {
 }
 
 /**
- * What a kind still locked is, for its line in the list.
+ * What a kind is, for its line in the list: its gloss in plain words (the one place,
+ * with the new game's cast, a kind is picked with nothing else to go on), and, if it
+ * is locked, what it is good at.
  *
  * @param id - The kind.
- * @returns The words, or undefined for one that was never locked.
+ * @returns The words.
  */
-function kindTitle(id: string): string | undefined {
+function kindTitle(id: string): string {
   const u = unlockOf('kind', id);
-  return u && unlockSays(u);
+  const gloss = glossOf(id);
+  return `${gloss.charAt(0).toUpperCase()}${gloss.slice(1)}.${u ? ` ${unlockSays(u)}` : ''}`;
 }
 
 /**

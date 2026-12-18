@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { shownName } from '../../src/sim/called';
 import { boostSpecies, bredFromHere, cloneCreature, createWorld, release, speciesById, takeHome, worldHash } from '../../src/sim/world';
 import { speciesProfile } from '../../src/sim/evolution';
 import { loadWorld, saveWorld } from '../../src/sim/persist';
@@ -31,7 +32,7 @@ describe('a creature taken home, bred, and released', () => {
     expect(sp.bred).toBe(true);
     expect(sp.kind).toBe('ungulate');
     expect(sp.name).not.toBe(source.name);
-    expect(speciesProfile(w, sp.id)!.parent).toEqual({ id: source.id, name: source.name, how: 'bred' });
+    expect(speciesProfile(w, sp.id)!.parent).toEqual({ id: source.id, name: shownName(w, source), how: 'bred' });
     // released again, the same bred creature joins its branch
     const again = release(w, bred, 2, undefined, undefined, from!);
     expect(again[0].species).toBe(sp.id);

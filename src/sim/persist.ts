@@ -21,6 +21,7 @@ import { bodyOf, createPlanet, createWorld, log, type Corpse, type Creature, typ
 import { BAKE_VERSION, SPEC_DEFAULTS, type PlanetSpec } from './planetBake';
 import type { PlanetSurface } from './planetSurface';
 import { applySea } from './levers';
+import { cleanName } from './called';
 
 export const SAVE_VERSION = 1;
 /** a planet's saves */
@@ -69,6 +70,7 @@ interface SavedWorld {
   found?: World['found'];
   pace?: World['pace'];
   sown?: World['sown'];
+  called?: World['called'];
 }
 
 /**
@@ -128,6 +130,8 @@ export function saveWorld(w: World): string {
     ...(w.pace ? { pace: w.pace } : {}),
     // (likewise a world the player has sown no plant in)
     ...(w.sown && w.sown.length > 0 ? { sown: w.sown.map((s) => ({ ...s })) } : {}),
+    // (and only once the player has named a species)
+    ...(w.called ? { called: { ...w.called } } : {}),
   };
   return JSON.stringify(out);
 }
@@ -215,6 +219,8 @@ export function loadWorld(json: string): World {
   // its place)
   const sown = checkSown(s.sown);
   if (sown) w.sown = sown;
+  const called = calledFrom(s.called, w);
+  if (called) w.called = called;
   if (s.found) w.found = { list: s.found.list.map((f) => ({ ...f })), ...(s.found.lands ? { lands: [...s.found.lands] } : {}) };
   // (a world saved before god mode runs itself)
   if (s.god) w.god = { on: !!s.god.on, mutation: Number.isFinite(s.god.mutation) ? s.god.mutation : 1, immigration: s.god.immigration !== false, forced: s.god.forced ? { ...s.god.forced } : null };
@@ -304,4 +310,28 @@ function base64ToFloats(s: string): Float32Array {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Float32Array(bytes.buffer);
+}
+
+/**
+ * The names a save says the player gave its species, each held to what a typed name
+ * may be (one for a species the world does not hold, or that is no name at all, is
+ * dropped). Null where none are left.
+ *
+ * @param v - What the save holds.
+ * @param w - The world loaded from it (its species already in).
+ * @returns The names, by species id, or null.
+ */
+function calledFrom(v: unknown, w: World): Record<number, string> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const ids = new Set(w.species.map((sp) => sp.id));
+  const out: Record<number, string> = {};
+  let any = false;
+  for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    const id = Number(k);
+    const name = typeof raw === 'string' ? cleanName(raw) : null;
+    if (!Number.isInteger(id) || !ids.has(id) || !name) continue;
+    out[id] = name;
+    any = true;
+  }
+  return any ? out : null;
 }

@@ -6,6 +6,7 @@
  */
 import type { SpeciesProfile } from '../sim/evolution';
 import { dayNumber } from '../sim/world';
+import { ofTaxon } from '../sim/taxa';
 
 /** What a diet is called. */
 export const DIET: Record<string, string> = {
@@ -16,18 +17,14 @@ export const DIET: Record<string, string> = {
   nectar: 'a nectar feeder',
 };
 
-/** kinds whose own word is not a noun to put an article before */
-const KIND_NOUN: Record<string, string> = { crystalline: 'crystal creature', 'arthro-alien': 'arthro-alien' };
-
 /**
- * A kind, as a card says it: "an ungulate", "a crystal creature".
+ * A kind, as a card says it: "of the Ungulata", "of the Lithozoa" (taxa.ts).
  *
  * @param kind - The kind (a morphotype id).
- * @returns The kind with its article.
+ * @returns The words.
  */
 export function kindWords(kind: string): string {
-  const w = KIND_NOUN[kind] ?? kind;
-  return `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
+  return ofTaxon(kind);
 }
 
 /** Where a habitat is said to be. */
@@ -46,9 +43,12 @@ export function lifeWords(p: Pick<SpeciesProfile, 'diet' | 'habitat' | 'flies' |
 
 /** A species' card as lines of words, for a card drawn where there is no page to lay it out. */
 export interface CardWords {
-  /** what it is: its binomial and kind, "Dolichocerus cinereus, an ungulate" (its kind alone where it has no binomial) */
+  /**
+   * what it is: its group, "Of the Ungulata"; and its binomial first where the player
+   * has named it, "Dolichocerus cinereus, of the Ungulata"
+   */
   named: string;
-  /** how it stands: "43 alive", "died out on day 12", "became the Snow Stilt-hart on day 40" */
+  /** how it stands: "43 alive", "died out on day 12", "became the Dolichocerus nivalis on day 40" */
   status: string;
   /** true where its name has ended (it died out, or its whole line became another) */
   gone: boolean;
@@ -58,7 +58,7 @@ export interface CardWords {
   since: string | null;
   /** how it lives: "A grazer, living on land — meadow 62%, wood 30%." */
   life: string;
-  /** what it came from: "Evolved from the Ash-backed Stilt-hart." (null: a founding stock) */
+  /** what it came from: "Evolved from the Dolichocerus cinereus." (null: a founding stock) */
   from: string | null;
   /** what is written under its two portraits: its founder's (null where it has not changed), and its own */
   captions: [founder: string | null, now: string];
@@ -76,7 +76,7 @@ export function cardWords(p: SpeciesProfile): CardWords {
   const changed = p.differs.length > 0;
   const life = lifeWords(p);
   return {
-    named: p.latin ? `${p.latin}, ${kindWords(p.kind)}` : cap(kindWords(p.kind)),
+    named: p.called ? `${p.latin}, ${kindWords(p.kind)}` : cap(kindWords(p.kind)),
     status: p.became ? `became the ${p.became.name} on day ${dayNumber(p.extinctAt ?? p.founded)}` : p.extinctAt !== null ? `died out on day ${dayNumber(p.extinctAt)}` : `${p.alive} alive`,
     gone: p.became !== null || p.extinctAt !== null,
     record: `${p.born} born · founded day ${dayNumber(p.founded)}`,

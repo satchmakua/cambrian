@@ -53,8 +53,8 @@ describe('saved games', () => {
 
   it('a list line says what the save holds; a file name is safe and dated', () => {
     const g = game();
-    expect(describeSave(g.summary)).toBe('Generation 2 bird · Day 5, 43 alive in 8 species');
-    expect(describeSave({ ...g.summary, day: null, population: null, species: null })).toBe('Generation 2 bird · valley not yet visited');
+    expect(describeSave(g.summary)).toBe('Generation 2, Passeres · Day 5, 43 alive in 8 species');
+    expect(describeSave({ ...g.summary, day: null, population: null, species: null })).toBe('Generation 2, Passeres · valley not yet visited');
     expect(saveFileName({ name: 'My valley: take #2!', savedAt: new Date(2026, 10, 11).getTime() })).toBe('cambrian-my-valley-take-2-2026-11-11.json');
     expect(saveFileName({ name: '???', savedAt: NaN })).toBe('cambrian-game-undated.json');
     const sorted = sortSaves([{ name: 'b', savedAt: 5 }, { name: 'a', savedAt: 9 }, { name: 'a', savedAt: 5 }]);

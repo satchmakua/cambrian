@@ -17,6 +17,7 @@
 import { distance } from '../engine/morphospace';
 import type { Genome } from '../engine/genome';
 import { lineRoots, type Line } from './lines';
+import { shownName } from './called';
 import { lineFilm, MOMENT_FRAMES, thinned } from './moments';
 import {
   DAY_LENGTH,
@@ -247,9 +248,9 @@ export function biggestChange(w: World, since: number): FormChange | null {
     if (drift >= CHANGE_LEAST && (!best || drift > best.drift)) {
       best = {
         species: sp.id,
-        name: sp.name,
+        name: shownName(w, sp),
         from: from.id,
-        fromName: from.name,
+        fromName: shownName(w, from),
         drift,
         frames: [],
       };

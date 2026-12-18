@@ -12,6 +12,7 @@ import { MORPHOTYPE_IDS, type SymmetryMode } from '../../engine/random';
 import { exportSave, founderFor, importSave, loadGame, saveGame, type NewGameOptions } from '../game';
 import { cleanName, describeSave, nextGameName, saveStore, NAME_MAX, type CastEntry, type Ecosystem, type GameSetup, type SaveHeader } from '../saves';
 import { CAST_COUNT, CAST_KINDS, castOf, founderOf, lookFor } from '../../sim/cast';
+import { glossOf, taxonOf } from '../../sim/taxa';
 import { CAPACITIES } from '../../sim/model';
 import { SCENARIOS } from '../../sim/scenarios';
 import { EARTHLIKE, PLANET_CAP, PLANET_CAPS, presetOf, type PlanetDesign } from '../../sim/planetDesign';
@@ -460,17 +461,17 @@ function CastEditor({ cast, worldSeed, room, onChange }: { cast: CastEntry[]; wo
         {cast.map((e, i) => (
           <li key={`${i}-${e.kind}`}>
             <CastFace worldSeed={worldSeed} entry={e} />
-            <span className="cast-kind">
-              {e.kind}
+            <span className="cast-kind" title={glossOf(e.kind)}>
+              {taxonOf(e.kind)}
               {e.genome && <small> pasted</small>}
             </span>
             <span className="cast-n">
-              <button className="plain" onClick={() => set(i, { count: Math.max(1, e.count - 1) })} aria-label={`fewer ${e.kind}`}>−</button>
+              <button className="plain" onClick={() => set(i, { count: Math.max(1, e.count - 1) })} aria-label={`fewer ${taxonOf(e.kind)}`}>−</button>
               <b>{e.count}</b>
-              <button className="plain" onClick={() => set(i, { count: Math.min(CAST_COUNT, e.count + 1) })} aria-label={`more ${e.kind}`}>+</button>
+              <button className="plain" onClick={() => set(i, { count: Math.min(CAST_COUNT, e.count + 1) })} aria-label={`more ${taxonOf(e.kind)}`}>+</button>
             </span>
-            {e.genome ? <span className="cast-gap" /> : <button className="plain" onClick={() => set(i, { look: randomSeed() % 1000000 })} title="another look for this kind" aria-label={`another look for the ${e.kind}`}><Icon name="again" /></button>}
-            <button className="plain" onClick={() => onChange(cast.filter((_, j) => j !== i))} title="leave this kind out" aria-label={`leave the ${e.kind} out`}><Icon name="close" /></button>
+            {e.genome ? <span className="cast-gap" /> : <button className="plain" onClick={() => set(i, { look: randomSeed() % 1000000 })} title="another look for this kind" aria-label={`another look for the ${taxonOf(e.kind)}`}><Icon name="again" /></button>}
+            <button className="plain" onClick={() => onChange(cast.filter((_, j) => j !== i))} title="leave this kind out" aria-label={`leave the ${taxonOf(e.kind)} out`}><Icon name="close" /></button>
           </li>
         ))}
       </ul>
@@ -478,7 +479,7 @@ function CastEditor({ cast, worldSeed, room, onChange }: { cast: CastEntry[]; wo
         <select value={adding} aria-label="Add a kind" onChange={(e) => setAdding(e.target.value)}>
           <option value="">Add a kind…</option>
           {MORPHOTYPE_IDS.map((id) => (
-            <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)}>{lockedName(profile, 'kind', id)}</option>
+            <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)} title={glossOf(id)}>{lockedName(profile, 'kind', id)}</option>
           ))}
         </select>
         <button
@@ -695,7 +696,7 @@ export function NewGamePanel({ onPreview, onStart, staged, slow }: { onPreview: 
           <select value={kind} aria-label="Kind" onChange={(e) => setKind(e.target.value)}>
             <option value="">Any kind</option>
             {MORPHOTYPE_IDS.map((id) => (
-              <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)}>{lockedName(profile, 'kind', id)}</option>
+              <option key={id} value={id} disabled={!isOpen(profile, 'kind', id)} title={glossOf(id)}>{lockedName(profile, 'kind', id)}</option>
             ))}
           </select>
           {/* (with no stage to show it on, another of the kind is nothing a player can tell apart) */}
