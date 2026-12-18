@@ -31,6 +31,8 @@ import { CAPACITIES } from '../sim/model';
 import { scenarioById } from '../sim/scenarios';
 import { checkDesign, PLANET_CAPS, type PlanetDesign } from '../sim/planetDesign';
 import { WEEK } from './challenge';
+import { cleanName as cleanTyped } from '../sim/called';
+import { taxonOf } from '../sim/taxa';
 export type { CastEntry, Ecosystem, PlanetDesign };
 
 /**
@@ -149,14 +151,14 @@ export function nextGameName(taken: readonly string[]): string {
 }
 
 /**
- * One line for a list: "Generation 12 canid · Day 5, 43 alive in 8 species".
+ * One line for a list: "Generation 12, Canidae · Day 5, 43 alive in 8 species".
  *
  * @param s - The save's summary.
  * @param planet - Whether its world is a planet.
  * @returns The line.
  */
 export function describeSave(s: SaveSummary, planet = false): string {
-  const breed = `Generation ${s.generation} ${s.kind}`;
+  const breed = `Generation ${s.generation}, ${taxonOf(s.kind)}`;
   if (s.day === null) return `${breed} · ${planet ? 'planet' : 'valley'} not yet visited`;
   return `${breed} · ${planet ? 'a planet, ' : ''}Day ${s.day}, ${s.population ?? 0} alive in ${s.species ?? 0} species`;
 }
@@ -309,7 +311,8 @@ function checkBreeder(v: unknown): BreederSave {
     // not a second founder)
     const parent = raw.parentId ?? null;
     if (parent !== null && !(typeof parent === 'string' && NODE_ID.test(parent))) return fail('This save is damaged (a creature points at a parent that is not there).');
-    nodes[id] = { id, genome, parentId: parent, generation: finite(raw.generation) ? Math.min(GENERATION_MAX, Math.max(0, Math.floor(raw.generation))) : 0 };
+    const name = typeof raw.name === 'string' ? cleanTyped(raw.name) : null;
+    nodes[id] = { id, genome, parentId: parent, generation: finite(raw.generation) ? Math.min(GENERATION_MAX, Math.max(0, Math.floor(raw.generation))) : 0, ...(name ? { name } : {}) };
     top = Math.max(top, Number(id));
   }
   const ids = Object.keys(nodes);

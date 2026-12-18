@@ -9,33 +9,7 @@ import { SCENARIOS } from '../sim/scenarios';
 import { barOf, livingWords, STAT_IDS, statsOfBody, type StatId } from '../sim/stats';
 import { traitsOf } from '../sim/traits';
 import type { Unlock, UnlockKind } from './profile';
-
-/** what the locked kinds are, in common words */
-const KIND_PLAIN: Record<string, string> = {
-  ursid: 'bears',
-  lizard: 'lizards',
-  primate: 'apes and monkeys',
-  mustelid: 'weasels and their kin',
-  raptor: 'birds of prey',
-  crab: 'crabs',
-  chelonian: 'tortoises and turtles',
-  pinniped: 'seals',
-  crocodilian: 'crocodiles',
-  serpent: 'snakes',
-  shark: 'sharks',
-  arachnid: 'spiders',
-  ratite: 'ostriches and their kin',
-  biped: 'two-legged striders',
-  starfish: 'starfish',
-  urchin: 'sea urchins',
-  dragon: 'dragons',
-  wyvern: 'wyverns',
-  horror: 'things with too many eyes',
-  slime: 'slimes',
-  chimera: 'beasts of many parts',
-  'arthro-alien': 'jointed creatures of nowhere on Earth',
-  crystalline: 'living crystal',
-};
+import { taxonOf } from '../sim/taxa';
 
 /**
  * An unlock's name.
@@ -48,7 +22,7 @@ export function unlockName(u: Unlock): string {
     return PLANET_PRESETS.find((p) => p.id === u.ref)?.title ?? u.ref;
   if (u.kind === 'scenario') return SCENARIOS.find((s) => s.id === u.ref)?.title ?? u.ref;
   if (u.kind === 'extremes') return 'The sliders’ far ends';
-  return u.ref;
+  return taxonOf(u.ref);
 }
 
 const SAID = new Map<string, string>();
@@ -94,7 +68,7 @@ export const UNLOCK_USE: Record<UnlockKind, string> = {
 export function unlockSays(u: Unlock): string {
   switch (u.kind) {
     case 'kind':
-      return `${capital(KIND_PLAIN[u.ref] ?? u.ref)}. ${kindSays(u.ref)}`;
+      return kindSays(u.ref);
     case 'planet':
       return PLANET_PRESETS.find((p) => p.id === u.ref)?.blurb ?? '';
     case 'scenario':

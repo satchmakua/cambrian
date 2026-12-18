@@ -11,6 +11,7 @@ import type { Biome } from './terrain';
 import { howItDiffers } from './lineage';
 import { bodyOf, speciesById, type DeathTally, type Species, type TrendSample, type World, type FilmFrame } from './world';
 import type { Diet, Habitat } from './traits';
+import { calledOf, latinOf, shownName } from './called';
 
 /** A related species, as the species card lists it: its id, name, hue and count alive. */
 export interface Relation {
@@ -23,9 +24,12 @@ export interface Relation {
 /** Everything the species card shows about a species. */
 export interface SpeciesProfile {
   id: number;
+  /** what it is called on screen: the player's name for it, or its binomial */
   name: string;
-  /** its binomial (null: a species named before there were any) */
-  latin: string | null;
+  /** its binomial, as the game named it (given now for a world saved before binomials) */
+  latin: string;
+  /** the name the player gave it (null: none) */
+  called: string | null;
   kind: string;
   hue: number;
   alive: number;
@@ -105,7 +109,7 @@ function relations(w: World, counts: Record<number, number>, max: number): Relat
     .filter((r): r is { sp: Species; count: number } => !!r.sp && r.count > 0)
     .sort((a, b) => b.count - a.count || a.sp.id - b.sp.id)
     .slice(0, max)
-    .map(({ sp, count }) => ({ id: sp.id, name: sp.name, hue: sp.hue, count }));
+    .map(({ sp, count }) => ({ id: sp.id, name: shownName(w, sp), hue: sp.hue, count }));
 }
 
 /**
@@ -143,8 +147,9 @@ export function speciesProfile(w: World, id: number): SpeciesProfile | null {
   const ref = t ?? bodyOf(sp.founder).traits;
   return {
     id: sp.id,
-    name: sp.name,
-    latin: sp.latin ?? null,
+    name: shownName(w, sp),
+    latin: latinOf(w, sp),
+    called: calledOf(w, sp.id) ?? null,
     kind: sp.kind,
     hue: sp.hue,
     alive: sp.alive,
@@ -152,12 +157,12 @@ export function speciesProfile(w: World, id: number): SpeciesProfile | null {
     deaths: sp.deaths,
     founded: sp.firstSeen,
     extinctAt: sp.extinctAt,
-    parent: parent ? { id: parent.id, name: parent.name, how: sp.bred ? 'bred' : parent.evolvedInto === sp.id ? 'evolved' : 'branched' } : null,
+    parent: parent ? { id: parent.id, name: shownName(w, parent), how: sp.bred ? 'bred' : parent.evolvedInto === sp.id ? 'evolved' : 'branched' } : null,
     became: (() => {
       const b = sp.evolvedInto !== null ? speciesById(w, sp.evolvedInto) : undefined;
-      return b ? { id: b.id, name: b.name } : null;
+      return b ? { id: b.id, name: shownName(w, b) } : null;
     })(),
-    daughters: w.species.filter((s) => s.parent === id && s.id !== sp.evolvedInto).map((s) => ({ id: s.id, name: s.name, extinct: s.extinctAt !== null })),
+    daughters: w.species.filter((s) => s.parent === id && s.id !== sp.evolvedInto).map((s) => ({ id: s.id, name: shownName(w, s), extinct: s.extinctAt !== null })),
     now,
     founder: sp.founder,
     diet: ref.diet,

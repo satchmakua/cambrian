@@ -7,6 +7,7 @@
  * creature back as a fresh parent. The grid fills with divergent forms as you play.
  */
 import type { ReactElement } from 'react';
+import { taxonOf } from '../sim/taxa';
 import { MENAGERIE_GRID, type Menagerie } from './archive';
 import type { Palette } from '../engine/genome';
 
@@ -43,7 +44,7 @@ export function Menagerie({
           className={`men-cell${e ? ' filled' : ''}${isCurrent ? ' current' : ''}`}
           onClick={e ? () => onLoad(key) : undefined}
         >
-          {e && <title>{`${e.nearest} · ${Math.round(e.score * 100)}%`}</title>}
+          {e && <title>{`${taxonOf(e.nearest)} · ${Math.round(e.score * 100)}%`}</title>}
           <rect
             x={x + 1}
             y={y + 1}

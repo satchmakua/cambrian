@@ -52,6 +52,7 @@ import { temperOf, temperWords } from '../sim/temper';
 import { genomeOfMorphotype } from '../engine/random';
 import { MUTATION_DIAL, bloom, cull, forceWeather, glut, heal, makeBreed, setGodMode, setImmigration, setMutation, smite } from '../sim/god';
 import { inAdoptedLine } from '../sim/evolution';
+import { shownName, shownNameOf } from '../sim/called';
 import { setRain, setSea, setWarmth, startEvent } from '../sim/levers';
 import { howItDiffers } from '../sim/lineage';
 import { usePortrait } from '../viewer/portrait';
@@ -62,7 +63,7 @@ import { WORLD_SMOOTH_MS, type StageStatus } from '../viewer/pace';
 import { NARRATOR, sentence } from './narrator';
 import { droughtOf, spell, weatherAt } from '../sim/weather';
 import { dprOf, useQuality, useSettings } from '../ui/settings';
-import { useStore } from '../ui/store';
+import { breederName, useStore } from '../ui/store';
 import { useProfile } from '../ui/profile';
 import { holdsRelease, useGuide } from '../ui/guide';
 import { resultCode } from '../ui/challenge';
@@ -839,7 +840,7 @@ export function WorldView({
             </button>
           )}
           <Menu icon="plus" label="release" title={`release new animals into the ${home}`} guide="release">
-            <button onClick={() => setReleasing(true)} data-guide="release" title="release the creature you're breeding: as many as you like, where you click">{bredFrom ? `your line, bred from ${bredFrom.name}…` : 'your creature…'}</button>
+            <button onClick={() => setReleasing(true)} data-guide="release" title="release the creature you're breeding: as many as you like, where you click">{bredFrom ? `your line, bred from ${shownName(getWorld(), bredFrom)}…` : 'your creature…'}</button>
             <button onClick={() => releaseGenome(strangerGenome((Date.now() * 2654435761) >>> 0), 6)} title="release six of a random new species">six strangers</button>
           </Menu>
           {snap && (
@@ -924,13 +925,13 @@ export function WorldView({
             <div className="ranges-pill">
               {replay ? (
                 <>
-                  <b>{replay.species !== null ? `The spread of ${speciesById(getWorld(), replay.species)?.name ?? 'a species'}` : 'How life spread'}</b>
+                  <b>{replay.species !== null ? `The spread of ${shownNameOf(getWorld(), replay.species, 'a species')}` : 'How life spread'}</b>
                   <ReplayClock />
                   <button onClick={() => useWorldUi.getState().setReplay(null)}>stop</button>
                 </>
               ) : (
                 <>
-                  <b>{rangeOf !== null ? `Where ${speciesById(getWorld(), rangeOf)?.name ?? 'it'} lives` : 'Where each species lives'}</b>
+                  <b>{rangeOf !== null ? `Where ${shownNameOf(getWorld(), rangeOf, 'it')} lives` : 'Where each species lives'}</b>
                   <small>seen from above · F: the whole planet</small>
                   {rangeOf !== null && <button onClick={() => useWorldUi.getState().setRangeOf(null)}>every species</button>}
                   <button onClick={() => replaySpread(rangeOf)} title={rangeOf !== null ? 'its range over the years, replayed in a few seconds' : 'every species’ range over the last century, replayed in a few seconds'}>
@@ -1040,7 +1041,7 @@ export function WorldView({
       {releasing && (
         <div className="release-card">
           <div className="critter-head">
-            <h3>Release {bredFrom ? <>your line <small>bred from {bredFrom.name}</small></> : 'your creature'}</h3>
+            <h3>Release {bredFrom ? <>your line <small>bred from {shownName(getWorld(), bredFrom)}</small></> : 'your creature'}</h3>
             <button onClick={() => { setReleasing(false); setPlacing(null); }} className="round close" title="close" aria-label="Close"><Icon name="close" /></button>
           </div>
           <p className="doing">
@@ -1058,7 +1059,7 @@ export function WorldView({
               onClick={() => {
                 setPlacing(null);
                 setReleasing(false);
-                releaseGenome(founder, releaseN, null, lineageRoot, true);
+                releaseGenome(founder, releaseN, null, lineageRoot, true, breederName(founder));
               }}
               data-guide="release"
               title="where its kind can live, and the camera goes with them"
@@ -1253,7 +1254,7 @@ export function WorldView({
                 title={s.extinct ? 'extinct: its record' : 'its record, and follow one'}
               >
                 <CensusIcon speciesId={s.id} hue={s.hue} />
-                <span className="sp-name">{s.name}</span>
+                <span className="sp-name">{s.named ? s.name : <i>{s.name}</i>}</span>
                 <span className="sp-diet">
                   {s.diet}
                   {s.aloft > 0 && <em className="aloft" title={`${s.aloft} in the air now`}> ↑{s.aloft}</em>}
@@ -1277,7 +1278,7 @@ export function WorldView({
           <div className={`critter-head ${critterP.head.className}`} onPointerDown={critterP.head.onPointerDown} onDoubleClick={critterP.head.onDoubleClick} title="drag to move it; double-click to put it back">
             <h3>
               <button className="link" onClick={() => setCard(sel.speciesId)} title="its species' record">
-                {sel.species}
+                {sel.named ? sel.species : <i>{sel.species}</i>}
               </button>
             </h3>
             <div className="critter-nav">
@@ -1367,7 +1368,7 @@ export function WorldView({
 
       {sharing && snap && <ShareCard preferred={card ?? snap.selected?.speciesId ?? null} onFollow={followOne} onClose={() => setSharing(false)} />}
 
-      {snap && card !== null && <SpeciesCard id={card} at={snap.time} onClose={() => setCard(null)} onPick={setCard} onFollow={followOne} onBoost={boost} onAdopt={(id, on) => useWorldUi.getState().adoptLine(id, on)} onPlague={(id) => godAct((w) => startEvent(w, 'plague', id))} onClip={() => setSharing(true)} {...(planet ? { onRange: (id: number) => (useWorldUi.getState().setRanges(true), useWorldUi.getState().setRangeOf(id), seeFromAbove(id)), onSpread: replaySpread } : {})} />}
+      {snap && card !== null && <SpeciesCard id={card} at={snap.time} onClose={() => setCard(null)} onPick={setCard} onFollow={followOne} onBoost={boost} onAdopt={(id, on) => useWorldUi.getState().adoptLine(id, on)} onRename={(id, name) => useWorldUi.getState().renameSpecies(id, name)} onPlague={(id) => godAct((w) => startEvent(w, 'plague', id))} onClip={() => setSharing(true)} {...(planet ? { onRange: (id: number) => (useWorldUi.getState().setRanges(true), useWorldUi.getState().setRangeOf(id), seeFromAbove(id)), onSpread: replaySpread } : {})} />}
 
       {snap && (
         <footer className="journal">
@@ -1489,14 +1490,14 @@ function Lineage({ genome, speciesId }: { genome: Genome; speciesId: number }) {
         )}
         <figure>
           {mine ? <img src={mine} alt="" /> : <div className="ph" />}
-          <figcaption>{diffs.length > 0 ? 'this one' : sp.name}</figcaption>
+          <figcaption>{diffs.length > 0 ? 'this one' : shownName(w, sp)}</figcaption>
         </figure>
       </div>
       {diffs.length > 0 && <p>Since the founder: {diffs.join(', ')}.</p>}
       <AncestryStrip speciesId={sp.id} />
       {parent && (
         <p className="from">
-          Branched off {parent.name} on day {dayNumber(sp.firstSeen)}
+          Branched off the {shownName(w, parent)} on day {dayNumber(sp.firstSeen)}
           {(() => {
             const d = howItDiffers(parent.founder, sp.founder, 3);
             return d.length ? ` — ${d.join(', ')}` : '';
@@ -1516,7 +1517,7 @@ function SpeciesPortrait({ speciesId }: { speciesId: number }) {
   return (
     <figure>
       {url ? <img src={url} alt="" /> : <div className="ph" />}
-      <figcaption>{sp.name}</figcaption>
+      <figcaption>{shownName(getWorld(), sp)}</figcaption>
     </figure>
   );
 }
@@ -1550,7 +1551,7 @@ function AncestryStrip({ speciesId }: { speciesId: number }) {
   const w = getWorld();
   const chain: { id: number; name: string }[] = [];
   for (let sp = speciesById(w, speciesId); sp && chain.length < 8; sp = sp.parent !== null ? speciesById(w, sp.parent) : undefined) {
-    chain.unshift({ id: sp.id, name: sp.name });
+    chain.unshift({ id: sp.id, name: shownName(w, sp) });
   }
   if (chain.length < 2) return null;
   const shown = chain.length > 5 ? [chain[0], ...chain.slice(-4)] : chain;

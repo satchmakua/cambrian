@@ -187,10 +187,10 @@ describe('a species’ card in words', () => {
     expect(cardWords({ ...p, parent: { id: 1, name: 'rodent α', how: 'bred' } }).from).toBe('Bred, in the breeder, from the rodent α.');
   });
 
-  it('says what it is: its binomial and its kind (its kind alone, named before binomials)', () => {
-    expect(cardWords({ ...p, latin: 'Dolichocerus cinereus', kind: 'ungulate' }).named).toBe('Dolichocerus cinereus, an ungulate');
-    expect(cardWords({ ...p, latin: 'Cryolithus venosus', kind: 'crystalline' }).named).toBe('Cryolithus venosus, a crystal creature');
-    expect(cardWords({ ...p, latin: null, kind: 'rodent' }).named).toBe('A rodent');
+  it('says what it is: its group; and its binomial first, where the player has named it', () => {
+    expect(cardWords({ ...p, latin: 'Dolichocerus cinereus', called: null, kind: 'ungulate' }).named).toBe('Of the Ungulata');
+    expect(cardWords({ ...p, latin: 'Cryolithus venosus', called: 'Glassback', kind: 'crystalline' }).named).toBe('Cryolithus venosus, of the Lithozoa');
+    expect(cardWords({ ...p, latin: 'Neomys novus', called: null, kind: 'rodent' }).named).toBe('Of the Rodentia');
   });
 
   it('how it lives: its diet, whether it flies, where it lives, and up to three grounds with their shares', () => {

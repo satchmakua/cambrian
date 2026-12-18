@@ -26,6 +26,7 @@ import { type ReactElement, lazy, Suspense, useCallback, useEffect, useMemo, use
 import type { Genome } from '../../engine/genome';
 import { grow } from '../../engine/grow';
 import { coherence } from '../../engine/morphospace';
+import { taxonOf } from '../../sim/taxa';
 import { PartBoundary, fetching } from '../ScreenBoundary';
 import { beginNewGame, continueGame, founderFor, quitGame } from '../game';
 import { codexCount, insightOf, useProfile } from '../profile';
@@ -139,7 +140,7 @@ export function MainMenu(): ReactElement {
   // failed, and the failure may be this very creature's)
   const kind = useMemo(() => {
     try {
-      return coherence(grow(current.genome)).nearest;
+      return taxonOf(coherence(grow(current.genome)).nearest);
     } catch {
       return '';
     }
@@ -196,7 +197,7 @@ export function MainMenu(): ReactElement {
               <button className={home ? 'primary' : ''} autoFocus={home} onClick={continueGame} title={home ? undefined : 'Continue'}>
                 <Icon name="go" />
                 <b>Continue</b>
-                {home && <small>{game.name} · generation {current.generation} {kind}</small>}
+                {home && <small>{game.name} · generation {current.generation}{kind ? `, ${current.name ?? kind}` : ''}</small>}
               </button>
             )}
             <button className={lit('new', !hasGame)} autoFocus={home && !hasGame} onClick={() => setScreen('new')} title={home ? undefined : 'New game'}>

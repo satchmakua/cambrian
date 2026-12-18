@@ -13,7 +13,9 @@ import { ENDS, tells, temperMoves, wakingDay } from '../sim/temper';
 import { usePortrait } from '../viewer/portrait';
 import { getWorld } from './worldStore';
 import { usePanel } from './usePanel';
-import { kindWords, lifeWords } from './speciesWords';
+import { lifeWords } from './speciesWords';
+import { ofTaxon } from '../sim/taxa';
+import { NameEditor } from '../ui/NameEditor';
 import { speciesTier } from '../sim/rarity';
 import { statsOf } from '../sim/stats';
 import { StatSheet } from '../ui/StatSheet';
@@ -270,12 +272,14 @@ function TimeLapse({ id, at, onClip }: { id: number; at: number; onClip?: (id: n
 }
 
 /** A species' card: its portrait, its numbers, its line, its temperament, and what can be done with it. */
-export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdopt, onPlague, onRange, onSpread, onClip }: { id: number; at: number; onClose: () => void; onPick: (id: number) => void; onFollow: (id: number) => void; onBoost?: (id: number, n: number) => void; onAdopt?: (id: number, on: boolean) => void; onPlague?: (id: number) => void; onRange?: (id: number) => void; onSpread?: (id: number) => void; onClip?: (id: number) => void }): ReactElement | null {
+export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdopt, onPlague, onRange, onSpread, onClip, onRename }: { id: number; at: number; onClose: () => void; onPick: (id: number) => void; onFollow: (id: number) => void; onBoost?: (id: number, n: number) => void; onAdopt?: (id: number, on: boolean) => void; onPlague?: (id: number) => void; onRange?: (id: number) => void; onSpread?: (id: number) => void; onClip?: (id: number) => void; onRename?: (id: number, name: string | null) => void }): ReactElement | null {
   // (moved and folded at will, like the census)
   const panel = usePanel('species-card');
   // (read again on every snapshot of the world: `at` is its clock)
+  // (and on a new name: a paused world's clock does not move)
+  const called = getWorld().called?.[id];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const p = useMemo(() => speciesProfile(getWorld(), id), [id, at]);
+  const p = useMemo(() => speciesProfile(getWorld(), id), [id, at, called]);
   const changed = (p?.differs.length ?? 0) > 0;
   const now = usePortrait(p?.now, true);
   const founder = usePortrait(changed ? p?.founder : null, true);
@@ -291,7 +295,22 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
   return (
     <aside className={`species-card${panel.folded ? ' folded' : ''}${gradedClass(tier)}`} ref={panel.ref}>
       <div className={`critter-head ${panel.head.className}`} onPointerDown={panel.head.onPointerDown} onDoubleClick={panel.head.onDoubleClick} title="drag to move it; double-click to put it back">
-        <h3 style={{ borderColor: color }}>{p.name}</h3>
+        <h3 style={{ borderColor: color }}>
+          {onRename ? (
+            <NameEditor
+              name={p.name}
+              given={p.latin}
+              renamed={p.called !== null}
+              onRename={(n) => onRename(p.id, n)}
+            >
+              {p.called ? p.name : <i>{p.name}</i>}
+            </NameEditor>
+          ) : p.called ? (
+            p.name
+          ) : (
+            <i>{p.name}</i>
+          )}
+        </h3>
         <button className="fold" onClick={() => panel.fold()} title={panel.folded ? 'open the card' : 'fold the card away'} aria-label={panel.folded ? 'Open the card' : 'Fold the card'}>
           <Icon name={panel.folded ? 'unfold' : 'fold'} />
         </button>
@@ -303,9 +322,8 @@ export function SpeciesCard({ id, at, onClose, onPick, onFollow, onBoost, onAdop
         <button onClick={onClose} className="round close" title="close" aria-label="Close"><Icon name="close" /></button>
       </div>
       <p className="named">
-        {p.latin && <i>{p.latin}</i>}
-        {p.latin ? ', ' : ''}
-        {p.latin ? kindWords(p.kind) : kindWords(p.kind).replace(/^./, (c) => c.toUpperCase())}{' '}
+        {p.called && <i>{p.latin}</i>}
+        {p.called ? `, ${ofTaxon(p.kind)}` : ofTaxon(p.kind).replace(/^./, (c) => c.toUpperCase())}{' '}
         <TierPill tier={tier} />
       </p>
       <p className="doing">

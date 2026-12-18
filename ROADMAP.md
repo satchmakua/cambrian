@@ -2660,6 +2660,29 @@ cast by hand from it, and plays for a clade of their own: one species and every 
 that descends from it. The last two milestones take the collection online, to a public
 showcase. This phase is built before P8–P11, in the order below.
 
+- [x] **Latin names, and names of your own.** (Dec 17, 2026) English common names
+  ("Meadow Strider") and plain animal words ("otter", "mantis") made a strange world
+  sound ordinary.
+  - Every species is called by its binomial (*Dolichocerus nivalis*): the census, the
+    cards, the journal, moments, the chronicle, the away digest, goals, the bestiary,
+    postcards and clips. A sentence names it as a name ("a Dolichocerus nivalis was born",
+    "the last Dolichocerus nivalis has died"); a name takes no plural.
+  - Every kind is called by its group: a real taxon where one fits (Lutrinae, Ungulata,
+    Hexapoda) and one coined the same way where the plan is nothing on Earth
+    (Xenarthropoda, Lithozoa). Ids in saves, profiles and links are unchanged. A plain
+    gloss shows only on hover where a kind is picked from a list (the new game's cast).
+  - **Rename** on the species card and on the breeder's card. A name the player gives is
+    shown in the binomial's place, kept with the world (`World.called`, absent when none),
+    and read by nothing that steps it: the valley fingerprint is unchanged, and a renamed
+    species' daughters still take binomials on its genus. A creature named in the breeder
+    keeps the name through its young, and the species it founds when released takes it.
+  - A world saved before binomials is given them, by the same hashes of its seed and each
+    species' id, without writing them into its save. World links never carry the player's
+    names, and the game's binomial stays beside any of them.
+  - Test: no common name or animal word in the census, the cards, the journal, the
+    chronicle or the new game's cast; a species renamed (an empty name refused) keeps its
+    name through a reload.
+
 - [x] **Y1 — The plant breeder.** A Plants tab beside Creatures, bred as creatures are.
   - A tray of seedlings grown from P6's plant genome (`engine/plant.ts`, `growPlant`,
     `mutatePlant`): pick one, and the tray refills with its mutants. Every plan
