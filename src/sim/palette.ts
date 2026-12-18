@@ -20,6 +20,9 @@ export const BIOME_COLOUR: Record<Biome, number> = {
   taiga: 0x32503a,
   tundra: 0x8a8a70,
   ice: 0xd8d8d2,
+  // (black basalt under grey ash; an alien grove's bruise-violet floor)
+  volcanic: 0x2e2a28,
+  alien: 0x4a3f5c,
 };
 
 /** snow on the ground (the valley's winters; a planet's ice) */

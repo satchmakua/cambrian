@@ -14,10 +14,16 @@ import { type ReactElement, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { withAir } from '../../viewer/airShader';
-import { floraOf } from '../../engine/flora';
+import { groundFloraOf, type GroundSpecies } from '../../engine/flora';
 import { unitHash } from '../../engine/rng';
 import { anyTangent, cross, turn, type Vec3 } from '../../sim/sphere';
-import { planetStands, tempOn, type PlanetGround, type PlanetStand } from '../../sim/planetGround';
+import {
+  biomeOn,
+  planetStands,
+  tempOn,
+  type PlanetGround,
+  type PlanetStand,
+} from '../../sim/planetGround';
 import { swingAt, warmthNow } from '../../sim/planetSeasons';
 import type { World } from '../../sim/world';
 import type { PlanetSurface } from '../../sim/planetSurface';
@@ -70,12 +76,13 @@ interface Placed {
 }
 
 /**
- * Place one role's plants: each its species (by its ground's warmth), its matrix and
- * middle.
+ * Place one role's plants: each its species (by its ground's warmth and kind), its matrix
+ * and middle.
  *
  * @param ground - The planet's ground.
  * @param stands - The plants.
  * @param looks - The role's meshed species.
+ * @param species - The role's species, as its looks are.
  * @param role - The role.
  * @param tall - How tall a plant of size 1 stands.
  * @returns The placed plants.
@@ -84,6 +91,7 @@ function place(
   ground: PlanetGround,
   stands: readonly PlanetStand[],
   looks: ReturnType<typeof plantLooks>['tree'],
+  species: readonly GroundSpecies[],
   role: 'tree' | 'pine',
   tall: number,
 ): Placed {
@@ -101,7 +109,8 @@ function place(
   stands.forEach((t, i) => {
     const p: Vec3 = [t.x / R, t.y / R, t.z / R];
     const T = tempOn(ground, p);
-    const look = planetLookAt(looks, ground.seed, role, i, plantWarmth(T));
+    const warm = plantWarmth(T);
+    const look = planetLookAt(species, ground.seed, role, i, warm, biomeOn(ground, p));
     const h = tall * t.s;
     placeOn(R, t, -0.02 * h, h).toArray(out.matrices, i * 16);
     for (let a = 0; a < 3; a++) out.at[i * 3 + a] = p[a] * (R + t.h + h * 0.5);
@@ -128,10 +137,8 @@ export function Trees({
 }): ReactElement {
   const q = useQuality();
   const { trees, pines } = useMemo(() => planetStands(ground), [ground]);
-  const looks = useMemo(
-    () => plantLooks(floraOf(ground.seed), ['tree', 'pine']),
-    [ground.seed],
-  );
+  const flora = useMemo(() => groundFloraOf(ground.seed), [ground.seed]);
+  const looks = useMemo(() => plantLooks(flora, ['tree', 'pine']), [flora]);
   useEffect(() => () => disposeLooks(looks), [looks]);
   // (seen through the air: viewer/airShader.ts)
   const mat = useMemo(
@@ -141,10 +148,10 @@ export function Trees({
   useEffect(() => () => mat.dispose(), [mat]);
   const placed = useMemo(
     () => ({
-      tree: place(ground, trees, looks.tree, 'tree', TREE_TALL),
-      pine: place(ground, pines, looks.pine, 'pine', PINE_TALL),
+      tree: place(ground, trees, looks.tree, flora.tree, 'tree', TREE_TALL),
+      pine: place(ground, pines, looks.pine, flora.pine, 'pine', PINE_TALL),
     }),
-    [ground, trees, pines, looks],
+    [ground, trees, pines, looks, flora],
   );
   const sets = useMemo(
     () => ({

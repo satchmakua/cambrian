@@ -84,8 +84,9 @@ export function pickPlants(cam: readonly [number, number, number], at: Float32Ar
 }
 
 /**
- * Send a mesh only the picked instances: their matrices (and colours) copied from the full lists to the
- * front of its buffers, its count set, and only that much uploaded.
+ * Send a mesh only the picked instances: their matrices (and colours) copied from the
+ * full lists to the front of its buffers, its count set, and only that much uploaded;
+ * with none, the mesh is hidden.
  *
  * @param mesh - The instanced mesh, or null.
  * @param matrices - Every plant's matrix (16 per plant).
@@ -109,6 +110,9 @@ export function sendPicked(mesh: THREE.InstancedMesh | null, matrices: Float32Ar
     }
   }
   mesh.count = i;
+  // (an empty mesh is not drawn at all: a world's many species each cost a draw
+  // otherwise)
+  mesh.visible = i > 0;
   mesh.instanceMatrix.clearUpdateRanges();
   mesh.instanceMatrix.addUpdateRange(0, Math.max(1, i) * 16);
   mesh.instanceMatrix.needsUpdate = true;

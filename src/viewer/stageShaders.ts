@@ -304,7 +304,11 @@ void main() {
   #endif
 }`;
 
-/** The floor: with DAPPLE, the forest's, in patches of sun; with LAKE, the meadow's. */
+/**
+ * The floor: with DAPPLE, under a canopy, in patches of sun; with LAKE, by a lake; with
+ * GLOW, glowing where its texture's alpha is low (a volcanic field's cracks, an alien
+ * grove's veins), breathing slowly.
+ */
 export const GROUND_VERT = /* glsl */ `
 varying vec3 vPos;
 varying vec3 vNrm;
@@ -343,12 +347,17 @@ ${LIT_GLSL}
 uniform vec3 uMud;
 varying float vH;
 #endif
+#ifdef GLOW
+uniform vec3 uGlowCol;
+uniform float uTime;
+#endif
 varying vec3 vPos;
 varying vec3 vNrm;
 varying vec3 vCam;
 void main() {
   vec2 p = vPos.xz / uTile;
-  vec3 a = texture2D(uAlbedo, p).rgb;
+  vec4 a4 = texture2D(uAlbedo, p);
+  vec3 a = a4.rgb;
   // (a broad second reading breaks up the tile's repeat)
   vec3 b = texture2D(uAlbedo, p * 0.173 + vec2(0.37, 0.71)).rgb;
   vec3 albedo = a * uTint * clamp(dot(b, vec3(0.3333)) / uMean, 0.55, 1.5);
@@ -364,6 +373,10 @@ void main() {
   albedo *= mix(1.0, 0.6, 1.0 - smoothstep(-0.09, -0.04, vH));
 #endif
   vec3 c = albedo * lightOf(n, mix(uDim, 1.0, lit));
+#ifdef GLOW
+  float breathe = 0.7 + 0.3 * sin(uTime * 0.9 + 3.0 * sin(p.x * 1.7 + p.y * 2.3));
+  c += uGlowCol * (1.0 - a4.a) * breathe;
+#endif
   c = mix(c, hazeOf(vPos, vCam), hazeAt(vPos));
   gl_FragColor = vec4(c, 1.0);
   ${OUT}

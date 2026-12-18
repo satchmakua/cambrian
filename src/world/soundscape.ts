@@ -20,7 +20,23 @@ import type { Biome } from '../sim/terrain';
 import { airAt } from './precip';
 
 /** Every ground, in one order. */
-export const BIOMES: readonly Biome[] = ['deep', 'shallow', 'sand', 'meadow', 'wood', 'rock', 'marsh', 'desert', 'savanna', 'jungle', 'taiga', 'tundra', 'ice'];
+export const BIOMES: readonly Biome[] = [
+  'deep',
+  'shallow',
+  'sand',
+  'meadow',
+  'wood',
+  'rock',
+  'marsh',
+  'desert',
+  'savanna',
+  'jungle',
+  'taiga',
+  'tundra',
+  'ice',
+  'volcanic',
+  'alien',
+];
 
 /** How much of the ground round a place is each ground: every share 0 to 1, and all of them 1 together. */
 export type Shares = Record<Biome, number>;
@@ -214,6 +230,29 @@ export const GROUND_SOUND: Record<Biome, GroundSound> = {
   taiga: { wind: 0.85, tone: 340, leaves: 0.6, birds: 0.5, song: [2600, 4000], crickets: 0.15, cicadas: 0, frogs: 0.05 },
   tundra: { wind: 1.4, tone: 480, leaves: 0, birds: 0.1, song: [2200, 3400], crickets: 0.05, cicadas: 0, frogs: 0 },
   ice: { wind: 1.6, tone: 520, leaves: 0, birds: 0, song: [2200, 3400], crickets: 0, cicadas: 0, frogs: 0 },
+  // (a low moan over the ash, nothing singing, and the vents' hiss in the drone's place)
+  volcanic: {
+    wind: 1.15,
+    tone: 170,
+    leaves: 0,
+    birds: 0.02,
+    song: [2200, 3000],
+    crickets: 0,
+    cicadas: 0.35,
+    frogs: 0,
+  },
+  // (stiller than a wood, its calls pitched both lower and higher than any bird's, and a
+  // drone that never stops)
+  alien: {
+    wind: 0.45,
+    tone: 240,
+    leaves: 0.45,
+    birds: 0.7,
+    song: [420, 5200],
+    crickets: 0.9,
+    cicadas: 1.3,
+    frogs: 0.6,
+  },
 };
 
 /** A voice of the ambience that calls now and then: how often, and how loud. */

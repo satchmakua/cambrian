@@ -41,6 +41,8 @@ export const REALM_OF: Record<Biome, Realm> = {
   ice: 'cold',
   deep: 'sea',
   shallow: 'sea',
+  volcanic: 'heights',
+  alien: 'jungle',
 };
 
 /** drawn back into space past this share, the music is the planet's from orbit, whatever lies below */

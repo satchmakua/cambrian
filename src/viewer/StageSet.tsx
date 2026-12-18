@@ -1,7 +1,8 @@
 /**
  * The breeder's set, drawn (stageLook.ts has its looks): a sky, a floor lit where the
- * creature stands and lost in haze beyond, the scene's own things about it (the forest's
- * trunks and ferns, the meadow's grass and lake: StageScenery.tsx), specks drifting in
+ * creature stands and lost in haze beyond, the scene's own things about it (a canopy's
+ * trunks and ferns, a lake's grass and water: StageScenery.tsx; each ground's own plants
+ * and stones: StageProps.tsx), specks drifting in
  * the light, and the set's lights: a key in front, a cool rim behind, the sky's and the
  * floor's light, and a little ambient.
  *
@@ -22,12 +23,15 @@ import { type ReactElement, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  SCENE_FRAME,
   SHORE,
+  STAGE_GLOW,
   WADING_SHORE,
   wadingFloor,
   type SetLook,
   type StageScene,
 } from './stageLook';
+import { StageProps } from './StageProps';
 import { setEnvTexture } from './StudioEnvironment';
 import { ForestScenery, MeadowScenery } from './StageScenery';
 import {
@@ -76,6 +80,8 @@ export interface StageSetProps {
   shadows: boolean;
   /** no soft contact shadow is drawn (Low): a blob of shade stands in */
   blob: boolean;
+  /** the plants' light form, for a weak graphics chip */
+  lite?: boolean;
 }
 
 /**
@@ -146,12 +152,15 @@ export function StageSet({
   footprint,
   shadows,
   blob,
+  lite = false,
 }: StageSetProps): ReactElement {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const turn = useRef<THREE.Group>(null);
   const tex = floorTextures(where);
-  const leaves = where === 'forest' ? tex.albedo : null;
+  const frame = SCENE_FRAME[where];
+  const leaves = frame === 'canopy' ? floorTextures('forest').albedo : null;
+  const glow = where === 'volcanic' || where === 'alien' ? STAGE_GLOW[where] : null;
   // (about a swimmer the meadow is raised, its lake's surface over the creature's
   // underside, and its near shore runs in front of it)
   const floorY = wades ? wadingFloor(groundY, height, size) : groundY;
@@ -188,10 +197,16 @@ export function StageSet({
       ground: new THREE.ShaderMaterial({
         vertexShader: GROUND_VERT,
         fragmentShader: GROUND_FRAG,
-        defines: where === 'forest' ? { DAPPLE: '' } : { LAKE: '' },
+        defines: {
+          ...(frame === 'canopy' ? { DAPPLE: '' } : {}),
+          ...(frame === 'lake' ? { LAKE: '' } : {}),
+          ...(glow ? { GLOW: '' } : {}),
+        },
         uniforms: {
           ...litUniforms(look, size, 0.6),
           ...dapple,
+          uGlowCol: { value: new THREE.Color(...(glow ?? [0, 0, 0])) },
+          uTime: { value: 0 },
           uAlbedo: { value: tex.albedo },
           uNormal: { value: tex.normal },
           uMean: { value: tex.mean },
@@ -219,18 +234,18 @@ export function StageSet({
         },
       }),
     };
-  }, [look, size, tex, leaves, where, shore]);
+  }, [look, size, tex, leaves, frame, glow, shore]);
   const geo = useMemo(
     () => ({
       sky: new THREE.SphereGeometry(SKY_R * size, 48, 24),
       // (finer where the meadow's floor bends down under its lake)
       ground:
-        where === 'meadow'
+        frame === 'lake'
           ? floorGeometry(GROUND_R * size, floorY, 60, 160)
           : floorGeometry(GROUND_R * size, floorY),
       motes: look.motes.count > 0 ? moteGeometry(size, floorY, look.motes.count) : null,
     }),
-    [size, floorY, look, where],
+    [size, floorY, look, frame],
   );
   useEffect(
     () => () => {
@@ -258,6 +273,7 @@ export function StageSet({
     g.rotation.y = bearing;
     scene.environmentRotation.set(0, bearing, 0);
     mats.motes.uniforms.uTime.value = state.clock.elapsedTime;
+    mats.ground.uniforms.uTime.value = state.clock.elapsedTime;
     const cam = state.camera as THREE.PerspectiveCamera;
     state.gl.getDrawingBufferSize(px);
     const half = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
@@ -280,11 +296,18 @@ export function StageSet({
           userData={{ noAO: true }}
         />
         <mesh geometry={geo.ground} material={mats.ground} />
-        {where === 'forest' ? (
-          <ForestScenery look={look} size={size} groundY={floorY} />
-        ) : (
+        {frame === 'canopy' && <ForestScenery look={look} size={size} groundY={floorY} />}
+        {frame === 'lake' && (
           <MeadowScenery look={look} size={size} groundY={floorY} shore={shore} />
         )}
+        <StageProps
+          scene={where}
+          look={look}
+          size={size}
+          groundY={floorY}
+          shore={shore}
+          lite={lite}
+        />
         {geo.motes && (
           <points
             geometry={geo.motes}

@@ -2564,7 +2564,7 @@ six widen the worlds.
     while a creature is followed. 4,000 random genomes and every plan's mutants grow
     finite and within bounds (`tests/engine/plants.test.ts`); the valley fingerprint is
     unchanged.
-- [ ] **P7 — Biomes that look like places.** A planet already has thirteen kinds of ground
+- [x] **P7 — Biomes that look like places.** A planet already has thirteen kinds of ground
   (meadow, wood, sand, rock, shallow and deep water, marsh, savanna, jungle, taiga,
   tundra, desert, ice), but they differ mainly in colour, so a planet reads as one meadow.
   - Each kind of ground gets its own look: forest (trunks, canopy, leaf litter), jungle
@@ -2578,6 +2578,34 @@ six widen the worlds.
     shown on the ice.
   - Holds 60 fps on the Radeon at Low; plants stay instanced and are picked for the frame
     (`pickPlants`).
+  - Built: the sim's `Biome` gains `volcanic` and `alien` (`sim/planetGround.ts`
+    `strangeOf`, `fireOn`, `groveOn`): three to six volcanic fields where the ground
+    stands high at the plates' seams and one to three alien groves on warm, wet, gentle
+    ground, ragged patches drawn from the seed and the bake alone, which is unchanged. A
+    volcanic field keeps the rock's rules (no grass or fruit bushes, a few conifers) and a
+    grove the wood's (grass, fruit bushes, trees): each is a new place to look at, not a
+    new way to live. They have their names, colours, score realms and sounds. The ground
+    shader draws each kind's look close to (`world/planet/groundLook.ts`: litter, moss,
+    needles, lichen and frost, snow hollows and glints, dunes and heat shimmer, gold
+    drifts, marsh pools, black rock with lava in thin cracks and crusted pools, a grove's
+    glowing veins in the world's own hue), and `coverPlan.ts` with `Cover.tsx` lays each
+    ground's own cover by tiles near the camera (reeds, tall grass, scrub, cacti, ferns,
+    fungi, glowing growths, rocks, mist, smoke). `engine/flora.ts` `groundFloraOf` adds
+    sixteen species of the grounds' own to each world's flora, and `speciesOn` stands
+    them on their ground and nowhere else. The breeder's stage (`viewer/stageLook.ts`,
+    `StageProps.tsx`) has eleven scenes, each with its own light, floor, plants and
+    stones, and `placeOf` reads the covering and the coat's colour to pick the ground a
+    body was bred for; `?stageset=` takes any of them. Over-budget plant meshes are meshed
+    again tighter (`plantMesh.ts` `BUDGET_SLACK`).
+    The ground shader reads its noise from a small tiling texture, two reads where it
+    hashed sixteen corners.
+  - Measured: on the Radeon 610M at Low every kind of ground, the two new ones included,
+    holds 60 fps at the ground and from low over a place of it (seed 7's presets), where
+    hashed noise had let the boreal forest fall to 49, a volcanic field to 52 and rock to
+    54; the ground cover costs under 1 fps. All eleven stage scenes hold 60 there too. Of
+    324 ground-flora species across twelve worlds, those more than 10% over their
+    triangle budget fell from 173 to 112. 1,523 tests; the valley fingerprint is
+    unchanged.
 - [ ] **P8 — Valleys of every kind.** A valley game is a meadow today. New game offers a
   valley's kind: meadow, forest, snow, swamp, desert, volcanic or alien, each its own
   ground, plants, sky and sound, and its own starter cast suited to it.

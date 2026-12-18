@@ -11,7 +11,17 @@
  */
 import * as THREE from 'three';
 import { cubeToSphere, FACE_COUNT } from '../../sim/sphere';
-import { heightOn, levelOn, moistOn, rainOn, tempOn, type PlanetGround } from '../../sim/planetGround';
+import {
+  fireOn,
+  groveOn,
+  heightOn,
+  levelOn,
+  moistOn,
+  rainOn,
+  tempOn,
+  type PlanetGround,
+} from '../../sim/planetGround';
+import { GROUND_DETAIL, NOISE_SIDE, noiseTexels } from './groundLook';
 import { BIOME_COLOUR } from '../../sim/palette';
 import { AIR, AIR_PARS, airInto, withAir } from '../../viewer/airShader';
 
@@ -53,7 +63,34 @@ const glsl = (c: THREE.Color) => `vec3(${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c
  * the planet's axis leans; and where the sea stands (bu from its own level: the sea-level lever). Shared by
  * every ground material: set each frame.
  */
-export const GROUND_SEASON = { yearPhase: { value: 0 }, tilt: { value: 0.5 }, sea: { value: 0 } };
+export const GROUND_SEASON = {
+  yearPhase: { value: 0 },
+  tilt: { value: 0.5 },
+  sea: { value: 0 },
+  /** seconds, for the lava's pulse, the groves' breathing and the heat's shimmer */
+  time: { value: 0 },
+  /** an alien grove's glow: the world's own colour (`groveGlow`) */
+  glow: { value: new THREE.Color(0.3, 0.9, 0.8) },
+};
+
+let NOISE: THREE.DataTexture | null = null;
+
+/**
+ * The ground detail's noise texture (groundLook.ts `noiseTexels`), made once.
+ *
+ * @returns The texture.
+ */
+function groundNoise(): THREE.DataTexture {
+  if (NOISE) return NOISE;
+  const t = new THREE.DataTexture(noiseTexels(), NOISE_SIDE, NOISE_SIDE);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  NOISE = t;
+  return t;
+}
 
 /**
  * The planet's ground material: what grows where, its seasons and its snow, by height and climate.
@@ -68,9 +105,40 @@ export function groundMaterial(relief: number): THREE.MeshStandardMaterial {
     shader.uniforms.uYearPhase = GROUND_SEASON.yearPhase;
     shader.uniforms.uTilt = GROUND_SEASON.tilt;
     shader.uniforms.uSea = GROUND_SEASON.sea;
+    shader.uniforms.uTime = GROUND_SEASON.time;
+    shader.uniforms.uGlow = GROUND_SEASON.glow;
+    shader.uniforms.uNoise = { value: groundNoise() };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aH;\nattribute float aL;\nattribute float aM;\nattribute float aT;\nattribute float aP;\nvarying float vH;\nvarying float vL;\nvarying float vM;\nvarying float vT;\nvarying float vP;\nvarying vec3 vOP;\nvarying vec3 vON;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vH = aH;\n  vL = aL;\n  vM = aM;\n  vT = aT;\n  vP = aP;\n  vOP = position;\n  vON = normal;');
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute float aH;
+attribute float aL;
+attribute float aM;
+attribute float aT;
+attribute float aP;
+attribute vec2 aX;
+varying float vH;
+varying float vL;
+varying float vM;
+varying float vT;
+varying float vP;
+varying vec2 vX;
+varying vec3 vOP;
+varying vec3 vON;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+  vH = aH;
+  vL = aL;
+  vM = aM;
+  vT = aT;
+  vP = aP;
+  vX = aX;
+  vOP = position;
+  vON = normal;`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -80,12 +148,15 @@ varying float vL;
 varying float vM;
 varying float vT;
 varying float vP;
+varying vec2 vX;
 varying vec3 vOP;
 varying vec3 vON;
 const float K = ${k.toFixed(4)};
 uniform float uYearPhase;
 uniform float uTilt;
 uniform float uSea;
+uniform float uTime;
+uniform vec3 uGlow;
 // a season's warmth from its year's mean (the simulation's: planetSeasons.ts), keyed at the seasons' middles
 float seasonKey(float i) {
   float a = mod(i, 4.0);
@@ -130,17 +201,38 @@ vec3 groundColour(float h, float L, float up, float m, float T, float P, float y
     c = mix(c, ${glsl(B.ice)}, 0.9 * (1.0 - smoothstep(-5.0, 1.0, Tn)));
   }
   return mix(c, ${glsl(B.ice)}, 1.0 - smoothstep(-12.0, -8.0, T));
-}`,
+}
+${GROUND_DETAIL}`,
       )
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\n  vec3 rU = normalize(vOP);\n  diffuseColor.rgb = groundColour(vH, vL, dot(normalize(vON), rU), vM, vT, vP, rU.y);',
+        `#include <color_fragment>
+  vec3 rU = normalize(vOP);
+  float gUp = dot(normalize(vON), rU);
+  diffuseColor.rgb = groundColour(vH, vL, gUp, vM, vT, vP, rU.y);
+  // (each ground's own look close to: groundLook.ts)
+  float gRough = 0.95;
+  vec3 gGlow = vec3(0.0);
+  float gSwing = (uTilt / 0.5) * min(1.0, abs(rU.y)) / 0.70711;
+  float gHalf = rU.y < 0.0 ? 0.5 : 0.0;
+  float gTn = vT + gSwing * 13.0 * seasonWarmth(fract(uYearPhase + gHalf));
+  float gL = vL > 0.0 ? max(vL, uSea) : uSea;
+  groundDetail(diffuseColor.rgb, gRough, gGlow, vOP, rU, normalize(vOP - cameraPosition),
+      length(vViewPosition), vH, gL, vT, gTn, vP, gUp, vX.x, vX.y);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\n  roughnessFactor = gRough;',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n  totalEmissiveRadiance += gGlow;',
       );
     // (seen through the air: viewer/airShader.ts)
     airInto(shader, 4);
   };
   // (one program for every relief: three would otherwise reuse the first relief's compiled shader)
-  m.customProgramCacheKey = () => `planet-ground-seasons-sea-air-${k.toFixed(4)}`;
+  m.customProgramCacheKey = () => `planet-ground-looks-${k.toFixed(4)}`;
   return m;
 }
 
@@ -473,6 +565,7 @@ export function chunkGeometry(s: PlanetGround, face: number, ci: number, cj: num
   const verts = W * W + rim;
   const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3);
   const hs = new Float32Array(verts), ls = new Float32Array(verts), ms = new Float32Array(verts), ts = new Float32Array(verts), ps = new Float32Array(verts);
+  const xs = new Float32Array(verts * 2);
   let v = 0;
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
@@ -490,6 +583,8 @@ export function chunkGeometry(s: PlanetGround, face: number, ci: number, cj: num
       ms[v] = moistOn(s, u);
       ts[v] = tempOn(s, u);
       ps[v] = rainOn(s, u);
+      xs[v * 2] = fireOn(s, u);
+      xs[v * 2 + 1] = groveOn(s, u);
       v++;
     }
   }
@@ -518,6 +613,8 @@ export function chunkGeometry(s: PlanetGround, face: number, ci: number, cj: num
     ms[v] = ms[e];
     ts[v] = ts[e];
     ps[v] = ps[e];
+    xs[v * 2] = xs[e * 2];
+    xs[v * 2 + 1] = xs[e * 2 + 1];
     v++;
   }
   for (let q = 0; q < edge.length; q++) {
@@ -533,6 +630,7 @@ export function chunkGeometry(s: PlanetGround, face: number, ci: number, cj: num
   geo.setAttribute('aM', new THREE.BufferAttribute(ms, 1));
   geo.setAttribute('aT', new THREE.BufferAttribute(ts, 1));
   geo.setAttribute('aP', new THREE.BufferAttribute(ps, 1));
+  geo.setAttribute('aX', new THREE.BufferAttribute(xs, 2));
   geo.setIndex(new THREE.BufferAttribute(verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
   geo.computeBoundingSphere();
   return geo;

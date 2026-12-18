@@ -439,6 +439,8 @@ const GROUND_HALF: Readonly<Record<Biome, readonly string[]>> = {
   taiga: ['Pine', 'Taiga'],
   tundra: ['Tundra', 'Snow'],
   ice: ['Ice', 'Snow', 'Rime'],
+  volcanic: ['Cinder', 'Basalt', 'Scoria'],
+  alien: ['Glow', 'Lumen', 'Glass'],
 };
 /** …and by what its body is or does */
 const BODY_HALF: readonly Word[] = [
@@ -467,6 +469,8 @@ const GROUND_WORD: Readonly<Record<Biome, readonly string[]>> = {
   taiga: ['Taiga', 'Boreal'],
   tundra: ['Tundra', 'Snow'],
   ice: ['Snow', 'Ice', 'Rime'],
+  volcanic: ['Ashen', 'Cinder'],
+  alien: ['Uncanny', 'Glasswood'],
 };
 
 /** the descriptive words a body's shape, parts and habits may earn */
@@ -864,6 +868,9 @@ const EPITHETS: readonly Epithet[] = [
   { w: 'campestris', tag: 'ground', if: (f) => f.ground === 'meadow' || f.ground === 'savanna' },
   { w: 'silvestris', tag: 'ground', if: (f) => f.ground === 'wood' || f.ground === 'taiga' || f.ground === 'jungle' },
   { w: 'silvaticus', tag: 'ground', if: (f) => f.ground === 'wood' },
+  { w: 'ustulatus', tag: 'ground', if: (f) => f.ground === 'volcanic' },
+  { w: 'vulcanius', tag: 'ground', if: (f) => f.ground === 'volcanic' },
+  { w: 'peregrinus', tag: 'ground', if: (f) => f.ground === 'alien' },
   { w: 'nemoralis', tag: 'ground', if: (f) => f.ground === 'wood' },
   { w: 'umbratilis', tag: 'ground', if: (f) => f.ground === 'wood' || f.ground === 'jungle' },
   { w: 'tropicus', tag: 'ground', if: (f) => f.ground === 'jungle' },

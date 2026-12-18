@@ -18,7 +18,8 @@ import { mulberry32 } from '../engine/rng';
 import { apronOf, cellIndex, sampleAt, type Apron } from './cubeGrid';
 import { bakePlanet, LAKE, LAND, RIVER, SEA, SPEC_DEFAULTS, SWIM_FLOW, type Bake, type PlanetSpec } from './planetBake';
 import { lushness, waterLushness } from './planetClimate';
-import { randomPlace, type Vec3 } from './sphere';
+import { fbm } from './noise3';
+import { anyTangent, randomPlace, step, turn, type Vec3 } from './sphere';
 import type { Biome } from './terrain';
 import type { Stand } from './stands';
 
@@ -224,9 +225,185 @@ export const TROPIC_ABOVE = 18;
 /** a slope past this is a cliff: bare rock */
 const CLIFF = 1;
 
+// --- the strange grounds: volcanic fields and alien groves
+// ----------------------------------------------
+
 /**
- * What grows at p: the water's depth from its own surface; then ice, the shore, the heights and cliffs,
- * the wet flats, and the Whittaker diagram's lands.
+ * A planet's strange grounds, as fields over its cells (0 … 1, the ground itself past a
+ * half): its volcanic fields, about the hot spots where its plates meet, and its alien
+ * groves, where something grew that grew nowhere else. Each is a few patches, ragged at
+ * the edge, drawn from the planet's seed and its bake alone.
+ */
+export interface StrangeGround {
+  /** each volcanic field's middle (a unit vector) and reach (radians) */
+  fires: { at: Vec3; reach: number }[];
+  /** each alien grove's middle and reach */
+  groves: { at: Vec3; reach: number }[];
+  /** the fields, laid out to be read between cells */
+  aF: Apron;
+  aA: Apron;
+}
+
+const STRANGE = new WeakMap<PlanetGround, StrangeGround>();
+/** the strange grounds' salts */
+const FIRE_SALT = 0xf17e, GROVE_SALT = 0xa11e;
+/** a patch is its ground where its field passes this */
+export const STRANGE_FROM = 0.5;
+
+/**
+ * Pick a planet's patches of one strange ground: `n` places, each the best scored of a
+ * few drawn at random, apart from the others, with as much of its reach on dry ground as
+ * can be found.
+ *
+ * @param rng - The draw.
+ * @param n - How many.
+ * @param score - What a place scores (≤ 0: never there).
+ * @param dry - Whether a place is dry ground.
+ * @param reach - Each one's reach, drawn (radians).
+ * @returns The patches.
+ */
+function patches(
+  rng: () => number,
+  n: number,
+  score: (p: Vec3) => number,
+  dry: (p: Vec3) => boolean,
+  reach: () => number,
+): { at: Vec3; reach: number }[] {
+  const out: { at: Vec3; reach: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = reach();
+    let best: Vec3 | null = null, bs = 0;
+    for (let tries = 0; tries < 240; tries++) {
+      const p = randomPlace(rng);
+      // (patches stand apart: a fifth of a radian at least)
+      const near = (o: { at: Vec3 }): boolean =>
+        o.at[0] * p[0] + o.at[1] * p[1] + o.at[2] * p[2] > 0.98;
+      if (out.some(near)) continue;
+      let s = score(p);
+      if (s <= 0) continue;
+      // (and half its reach out, the more of a ring of six on dry ground the better)
+      const f = anyTangent(p);
+      let ring = 0;
+      for (let a = 0; a < 6; a++) {
+        if (dry(step(p, turn(p, f, (a * Math.PI) / 3), 0.6 * r).p)) ring++;
+      }
+      s += ring / 3 + 0.05 * rng();
+      if (s > bs) [best, bs] = [p, s];
+    }
+    if (best) out.push({ at: best, reach: r });
+  }
+  return out;
+}
+
+/**
+ * A planet's volcanic fields and alien groves (`StrangeGround`), made once a ground.
+ *
+ * The fields lie where the ground is pushed up at the plates' seams, highest first: three
+ * to six of them, more the more rugged the planet, each 30 to 60 bu across. The groves
+ * lie in mild, wet country: one to three, each 50 to 90 bu across. On the simulation's
+ * side each keeps the rules of a ground it already had: a volcanic field feeds and
+ * shelters as bare rock does, an alien grove as a wood does.
+ *
+ * @param g - The ground.
+ * @returns Its strange grounds.
+ */
+export function strangeOf(g: PlanetGround): StrangeGround {
+  let out = STRANGE.get(g);
+  if (out) return out;
+  const { grid, plate, continental, h, level } = g.bake;
+  const N = grid.N, R = g.radius;
+  // (dry ground, by how high it stands, and whether its cell lies on a seam between
+  // plates)
+  const dry = (p: Vec3) => heightOn(g, p) - levelOn(g, p) > 0.8;
+  const seam = (k: number): number => {
+    let s = 0;
+    for (let e = 0; e < 8; e++) {
+      const q = grid.nbr[k * 8 + e];
+      if (q < 0 || plate[q] === plate[k]) continue;
+      s = Math.max(s, continental[plate[q]] !== continental[plate[k]] ? 1 : 0.6);
+    }
+    return s;
+  };
+  const rngF = mulberry32(g.seed ^ FIRE_SALT);
+  const fires = patches(
+    rngF,
+    3 + Math.floor(3 * g.rugged * rngF() + rngF()),
+    (p) => {
+      if (!dry(p)) return 0;
+      const k = cellIndex(N, p);
+      return 0.4 + seam(k) + Math.min(1, (h[k] - level[k]) / (0.5 * g.relief));
+    },
+    dry,
+    () => (14 + 16 * rngF()) / R,
+  );
+  const rngA = mulberry32(g.seed ^ GROVE_SALT);
+  const groves = patches(
+    rngA,
+    1 + Math.floor(2.99 * rngA()),
+    (p) => {
+      if (!dry(p)) return 0;
+      const T = tempOn(g, p), P = rainOn(g, p);
+      if (T < TUNDRA_BELOW + 2 || P < 260) return 0;
+      // (milder and wetter is likelier, and never on a cliff)
+      const cliff = slopeOn(g, p) > CLIFF ? 2 : 0;
+      return 1 - Math.abs(T - 15) / 25 + Math.min(1, P / 1500) - cliff;
+    },
+    dry,
+    () => (24 + 20 * rngA()) / R,
+  );
+  const field = (list: { at: Vec3; reach: number }[], salt: number) => {
+    const v = new Float32Array(grid.count);
+    for (let k = 0; k < grid.count; k++) {
+      const x = grid.pt[k * 3], y = grid.pt[k * 3 + 1], z = grid.pt[k * 3 + 2];
+      let best = 0;
+      for (const f of list) {
+        const c = f.at[0] * x + f.at[1] * y + f.at[2] * z;
+        const d = Math.sqrt(Math.max(0, 2 * (1 - c)));
+        if (d > 1.8 * f.reach) continue;
+        // (a ragged edge: the reach bent by noise a few bu across)
+        const n = fbm(x * R * 0.06, y * R * 0.06, z * R * 0.06, salt, 3) - 0.5;
+        best = Math.max(best, 1 - smoothstep(0.55, 1.35, d / f.reach + 0.9 * n));
+      }
+      v[k] = best;
+    }
+    return apronOf(N, v);
+  };
+  out = { fires, groves, aF: field(fires, FIRE_SALT), aA: field(groves, GROVE_SALT) };
+  STRANGE.set(g, out);
+  return out;
+}
+
+/**
+ * How far into a volcanic field p is (0 … 1; the field itself past `STRANGE_FROM`).
+ *
+ * @param g - The ground.
+ * @param p - The unit vector.
+ * @returns The field's value there.
+ */
+export function fireOn(g: PlanetGround, p: Vec3): number {
+  return sampleAt(strangeOf(g).aF, p);
+}
+
+/**
+ * How far into an alien grove p is (0 … 1; the grove itself past `STRANGE_FROM`).
+ *
+ * @param g - The ground.
+ * @param p - The unit vector.
+ * @returns The field's value there.
+ */
+export function groveOn(g: PlanetGround, p: Vec3): number {
+  return sampleAt(strangeOf(g).aA, p);
+}
+
+function smoothstep(a: number, b: number, x: number): number {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * What grows at p: the water's depth from its own surface; then the volcanic fields, ice,
+ * the shore, the heights and cliffs, the alien groves, the wet flats, and the Whittaker
+ * diagram's lands.
  *
  * @param g - The ground.
  * @param p - The unit vector.
@@ -237,6 +414,9 @@ export function biomeOn(g: PlanetGround, p: Vec3, sea = 0): Biome {
   const h = heightOn(g, p), L = levelOn(g, p, sea);
   if (h < L - 1.2) return 'deep';
   if (h < L) return 'shallow';
+  const st = strangeOf(g);
+  // (lava and ash down to the water's edge, and through the snow)
+  if (sampleAt(st.aF, p) > STRANGE_FROM) return 'volcanic';
   const T = tempOn(g, p);
   if (T < ICE_BELOW) return 'ice';
   if (h < L + 0.45) return T < TUNDRA_BELOW ? 'tundra' : 'sand';
@@ -244,6 +424,7 @@ export function biomeOn(g: PlanetGround, p: Vec3, sea = 0): Biome {
   const s = slopeOn(g, p);
   // (the valley's highlands are rock; in the warm the woods climb higher)
   if ((h > 7.5 * k && T < 14) || s > CLIFF) return 'rock';
+  if (sampleAt(st.aA, p) > STRANGE_FROM) return 'alien';
   if (T < TUNDRA_BELOW) return 'tundra';
   const P = rainOn(g, p);
   if (h < L + 1.5 && P > 650 && s < 0.1) return 'marsh';
@@ -256,7 +437,18 @@ export function biomeOn(g: PlanetGround, p: Vec3, sea = 0): Biome {
  * the grass each ground grows at the valley's meadow's climate (world.ts's own numbers for its six: the
  * open grounds a meadow's, under trees about half of it, sand a twelfth)
  */
-const GRASS: Partial<Record<Biome, number>> = { meadow: 0.6, savanna: 0.6, tundra: 0.6, marsh: 0.6, desert: 0.6, wood: 0.32, jungle: 0.32, taiga: 0.32, sand: 0.05 };
+const GRASS: Partial<Record<Biome, number>> = {
+  meadow: 0.6,
+  savanna: 0.6,
+  tundra: 0.6,
+  marsh: 0.6,
+  desert: 0.6,
+  wood: 0.32,
+  jungle: 0.32,
+  taiga: 0.32,
+  alien: 0.32,
+  sand: 0.05,
+};
 
 /**
  * What grows for the grazers and the filter feeders at p: its ground's grass at the climate's
@@ -367,13 +559,13 @@ export function planetStands(g: PlanetGround): { trees: PlanetStand[]; pines: Pl
     const h = heightOn(g, p);
     if (h - levelOn(g, p) < 0.6) continue;
     const at = (s: number): PlanetStand => ({ x: p[0] * g.radius, y: p[1] * g.radius, z: p[2] * g.radius, h, s, r: rng() * 6.28 });
-    if (b === 'wood') {
+    if (b === 'wood' || b === 'alien') {
       if (rng() < 0.6) (h > 4.2 * k || rng() < 0.18 ? pines : trees).push(at(0.8 + rng() * 0.9));
     } else if (b === 'jungle') {
       if (rng() < 0.7) trees.push(at(1 + rng() * 1.1));
     } else if (b === 'taiga') {
       if (rng() < 0.55) pines.push(at(0.7 + rng() * 0.8));
-    } else if (b === 'rock') {
+    } else if (b === 'rock' || b === 'volcanic') {
       if (h < 9.5 * k && rng() < 0.12) pines.push(at(0.6 + rng() * 0.5));
     } else if (b === 'savanna') {
       if (rng() < 0.05) trees.push(at(0.9 + rng() * 0.6));
