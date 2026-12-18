@@ -27,6 +27,7 @@ import { LineMarks, STAR_OVER } from './LineMarks';
 import { Actor, Carcass, castBody, useSkinScheduler } from './Actors';
 import { admit, type Near } from './admit';
 import { getWorld, useWorldUi, worldVersion, worldSceneLive } from './worldStore';
+import { nearestShown, takeSight, tellEye } from './sown';
 import { SimDriver } from './SimDriver';
 import { carry } from '../sim/god';
 import { StudioEnvironment } from '../viewer/StudioEnvironment';
@@ -305,6 +306,7 @@ function CameraKeys() {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
   const flight = useRef<{ from: View; to: View; t: number } | null>(null);
+  useEffect(() => tellEye(camera), [camera]);
   useEffect(() => {
     const here = (): View | null => (controls ? { pos: camera.position.toArray() as View['pos'], target: controls.target.toArray() as View['target'] } : null);
     const fly = (to: View) => {
@@ -340,6 +342,38 @@ function CameraKeys() {
     return () => window.removeEventListener('keydown', key);
   }, [camera, controls]);
   useFrame((_, dt) => {
+    // (a sown plant asked to be seen: the camera goes to the one of its kind nearest
+    // where it looks, and stands back from it the way it already faced)
+    const asked = takeSight();
+    if (asked && controls) {
+      const t = controls.target;
+      const s = nearestShown(asked.role, asked.slot, [t.x, t.y, t.z]);
+      if (s) {
+        const terrain = getWorld().terrain;
+        const h = Math.max(1, s.h);
+        const back = Math.max(7, h * 2.1);
+        const dir = new THREE.Vector2(
+          camera.position.x - s.at[0],
+          camera.position.z - s.at[2],
+        );
+        if (dir.lengthSq() < 1e-6) dir.set(0, 1);
+        dir.normalize();
+        const x = s.at[0] + dir.x * back;
+        const z = s.at[2] + dir.y * back;
+        const y = Math.max(heightAt(terrain, x, z), WATER_LEVEL) + Math.max(3, h * 0.9);
+        const ui = useWorldUi.getState();
+        if (ui.documentary) ui.setDocumentary(false);
+        if (ui.follow) ui.setFollow(false);
+        flight.current = {
+          from: {
+            pos: camera.position.toArray() as View['pos'],
+            target: t.toArray() as View['target'],
+          },
+          to: { pos: [x, y, z], target: [s.at[0], s.at[1] + h * 0.45, s.at[2]] },
+          t: 0,
+        };
+      }
+    }
     const f = flight.current;
     if (!f || !controls) return;
     f.t = Math.min(1, f.t + dt / 0.85);

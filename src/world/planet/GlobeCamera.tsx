@@ -106,7 +106,11 @@ function spinShare(range: number, R: number): number {
  * A view asked for from outside the camera (the HUD: a species' range, seen from orbit), taken up on its next
  * frame: one of the four views, over a place (a unit vector; null: where the camera is).
  */
-const ASKED: { view: ViewName | null; at: Vec3 | null } = { view: null, at: null };
+const ASKED: {
+  view: ViewName | null;
+  at: Vec3 | null;
+  frame: { range: number; tilt: number } | null;
+} = { view: null, at: null, frame: null };
 
 /**
  * Where the camera's latest flight is going: the place under its end (a unit vector) and the range it ends
@@ -129,6 +133,21 @@ export const flightTo = (): Readonly<typeof FLIGHT_TO> => FLIGHT_TO;
 export function askView(view: ViewName, at: Vec3 | null = null): void {
   ASKED.view = view;
   ASKED.at = at;
+  ASKED.frame = null;
+}
+
+/**
+ * Asks the globe camera to fly in close over a place: `range` bu off it, tilted `tilt`
+ * from looking straight down (a sown plant, seen as a followed creature is).
+ *
+ * @param at - The place (a unit vector).
+ * @param range - How far off.
+ * @param tilt - How far tilted (radians).
+ */
+export function askLook(at: Vec3, range: number, tilt: number): void {
+  ASKED.view = 'ground';
+  ASKED.at = at;
+  ASKED.frame = { range, tilt };
 }
 
 export const VIEWS: Record<ViewName, (R: number) => { range: number; tilt: number }> = {
@@ -358,9 +377,10 @@ export function GlobeCamera({ ground, world, home, follow, onLetGo, keysOn, star
   useFrame((_, dt) => {
     const v = view.current!;
     if (ASKED.view) {
-      flyTo.current(ASKED.at ?? v.T, VIEWS[ASKED.view](sized.current));
+      flyTo.current(ASKED.at ?? v.T, ASKED.frame ?? VIEWS[ASKED.view](sized.current));
       ASKED.view = null;
       ASKED.at = null;
+      ASKED.frame = null;
     }
     const Rn = R;
     const P = pend.current;

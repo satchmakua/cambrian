@@ -50,7 +50,8 @@ export type IconName =
   | 'picture'
   | 'record'
   | 'insight'
-  | 'trilobite';
+  | 'trilobite'
+  | 'sprout';
 
 const INK = '#0f2a44';
 
@@ -292,6 +293,24 @@ const PATHS: Record<IconName, ReactElement> = {
     <>
       <path d="M12 3.2c-3.9 0-7 2.2-7 5.2 0 .9.3 1.6.8 2.2l.9 6.3c.4 2.6 2.7 4.3 5.3 4.3s4.9-1.7 5.3-4.3l.9-6.3c.5-.6.8-1.3.8-2.2 0-3-3.1-5.2-7-5.2z" fill="currentColor" opacity="0.92" />
       <path d="M10 8.8v10.4M14 8.8v10.4M7.2 11.6h9.6M7.6 14.2h8.8M8.1 16.8h7.8" fill="none" stroke={INK} strokeWidth="1.1" strokeLinecap="round" opacity="0.55" />
+    </>
+  ),
+  // a seedling, two leaves on a stem: the plants, and sowing one
+  sprout: (
+    <>
+      <path
+        d="M12 20.5v-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path d="M12 13.2c-.4-3.6-2.9-5.8-7-5.6.1 3.9 2.8 6 7 5.6z" fill="currentColor" />
+      <path
+        d="M12 11.6c.3-4.3 3-7 7.4-7-.1 4.6-3 7.2-7.4 7z"
+        fill="currentColor"
+        opacity="0.85"
+      />
     </>
   ),
 };

@@ -13,6 +13,7 @@ import { type Terrain } from './terrain';
 import type { Place, Surface } from './surface';
 import { type Traits, traitsOf } from './traits';
 import type { FoundState } from './discoveries';
+import type { SownPlant } from '../engine/sow';
 import { droughtOf, type Weather, weatherAt } from './weather';
 import { describe as describeMorph } from '../engine/morphospace';
 import { encodeGenome } from '../engine/share';
@@ -532,6 +533,12 @@ export interface World {
    * generations to the year, and more to choose from in each, so its species split within a sitting.
    */
   pace?: 'quick';
+  /**
+   * the plants the player bred and sowed here, each in the place of one of its plant
+   * species (absent: none, and a world without saves as it always did). Looks only:
+   * nothing in the sim may read it.
+   */
+  sown?: SownPlant[];
   history: HistorySample[];
   historyTimer: number;
   fieldTimer: number;

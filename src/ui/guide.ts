@@ -46,7 +46,7 @@ export interface GuideRun {
 
 /** What the game shows now, as far as the steps go. */
 export interface GuideSeen {
-  view: 'menu' | 'breed' | 'studio' | 'world';
+  view: 'menu' | 'breed' | 'plants' | 'studio' | 'world';
   /** the generation of the creature being bred */
   generation: number;
   /** the species the bred creature was let in as, if it has been (lineOf) */

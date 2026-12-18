@@ -34,6 +34,7 @@ import {
   type TileCover,
 } from './coverPlan';
 import { pickPlants, picked, sendPicked, type Picked } from './plantsSeen';
+import { tellShown, useSownFlora, type Shown } from '../sown';
 
 /** the most of each species, rock shape and wisp drawn at once */
 const PLANT_CAP = 1600;
@@ -202,7 +203,9 @@ export function Cover({
   const q = useQuality();
   const R = ground.radius;
   const n = useMemo(() => tilesFor(R), [R]);
-  const under = useMemo(() => groundFloraOf(ground.seed).under, [ground.seed]);
+  // (a ground's own species, with any plant the player sowed in one's place)
+  const flora = useSownFlora(() => groundFloraOf(ground.seed), [ground.seed], world);
+  const under = flora.under;
   const looks = useMemo(
     () => plantLooks({ tree: [], pine: [], bush: [], under }, ['under']).under,
     [under],
@@ -288,6 +291,25 @@ export function Cover({
       parts.wisps.dispose();
     },
     [parts],
+  );
+  // (the ground cover laid about the camera now, for the camera sent to look at a sown
+  // one)
+  useEffect(
+    () =>
+      tellShown(
+        'planet-under',
+        'under',
+        () =>
+          parts.kinds.flatMap((k, look) =>
+            Array.from({ length: k.n }, (_, i): Shown => ({
+              look,
+              at: [k.at[i * 3], k.at[i * 3 + 1], k.at[i * 3 + 2]],
+              h: 0,
+            })),
+          ),
+        under.map((s) => !!s.sown),
+      ),
+    [parts, under],
   );
 
   const tiles = useRef(new Map<number, TileCover>());

@@ -1,11 +1,16 @@
 /**
- * The family tree (DESIGN §7). Each kept creature is a dot, colored by its palette,
- * positioned by generation (x) with branches fanning out (y). Click a dot to revisit
- * or branch from that ancestor. Rendered as lightweight SVG — NOT 9 more WebGL
+ * The family tree (DESIGN §7). Each kept creature (or plant) is a dot, colored by its
+ * palette, positioned by generation (x) with branches fanning out (y). Click a dot to
+ * revisit or branch from that ancestor. Rendered as lightweight SVG — NOT 9 more WebGL
  * canvases — so a deep lineage stays cheap.
  */
 import { type ReactElement, useMemo } from 'react';
-import { layoutTree, rootId, type LineageNodes } from '../engine/lineage';
+import {
+  layoutTree,
+  rootId,
+  type LineageLink,
+  type LineageNodes,
+} from '../engine/lineage';
 import type { Palette } from '../engine/genome';
 
 const DX = 60; // px per generation
@@ -13,7 +18,7 @@ const DY = 44; // px per row
 const PAD = 22;
 const R = 10;
 
-/** The lineage as a family tree in SVG; a click on a node selects it. */
+/** The breeder's lineage as a family tree in SVG; a click on a creature selects it. */
 export function LineageTree({
   nodes,
   currentId,
@@ -23,14 +28,45 @@ export function LineageTree({
   currentId: string;
   onSelect: (id: string) => void;
 }): ReactElement | null {
+  return (
+    <FamilyTree
+      nodes={nodes}
+      currentId={currentId}
+      onSelect={onSelect}
+      paint={(n) => ({
+        fill: hsl(n.genome.palette),
+        title: `gen ${n.generation} · ${hex(n.genome.seed)}`,
+      })}
+    />
+  );
+}
+
+/**
+ * Any family tree in SVG (the creatures' or the plants'): each member a dot in the colour
+ * `paint` gives it, by generation (x) with its branches fanning out (y); a click on one
+ * selects it.
+ */
+export function FamilyTree<N extends LineageLink>({
+  nodes,
+  currentId,
+  onSelect,
+  paint,
+}: {
+  nodes: Readonly<Record<string, N>>;
+  currentId: string;
+  onSelect: (id: string) => void;
+  /** a member's dot colour (CSS) and the line its tooltip says */
+  paint: (n: N) => { fill: string; title: string };
+}): ReactElement | null {
   const root = rootId(nodes);
   const layout = useMemo(() => (root ? layoutTree(nodes, root) : null), [nodes, root]);
   if (!layout || !root) return null;
 
   const width = PAD * 2 + layout.cols * DX;
   const height = PAD * 2 + (layout.rows - 1) * DY;
-  // (only what hangs from the founder has a place: a lineage is one tree, but a creature that somehow
-  // is not on it is left out of the drawing rather than taking the screen down with it)
+  // (only what hangs from the founder has a place: a lineage is one tree, but a member
+  // that somehow is not on it is left out of the drawing rather than taking the screen
+  // down with it)
   const ids = Object.keys(nodes).filter((id) => layout.pos[id]);
   const px = (id: string) => PAD + layout.pos[id].x * DX;
   const py = (id: string) => PAD + layout.pos[id].y * DY;
@@ -47,6 +83,7 @@ export function LineageTree({
       {ids.map((id) => {
         const n = nodes[id];
         const current = id === currentId;
+        const { fill, title } = paint(n);
         return (
           <g
             key={id}
@@ -56,8 +93,13 @@ export function LineageTree({
             role="treeitem"
             aria-selected={current}
           >
-            <title>{`gen ${n.generation} · ${hex(n.genome.seed)}`}</title>
-            <circle r={R} fill={hsl(n.genome.palette)} stroke={current ? 'var(--accent)' : '#0a2038'} strokeWidth={current ? 3 : 2} />
+            <title>{title}</title>
+            <circle
+              r={R}
+              fill={fill}
+              stroke={current ? 'var(--accent)' : '#0a2038'}
+              strokeWidth={current ? 3 : 2}
+            />
             <text className="lineage-label" y={R + 12}>
               {n.generation}
             </text>

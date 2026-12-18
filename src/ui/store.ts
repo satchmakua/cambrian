@@ -28,8 +28,11 @@ export type SkinMode = 'capsules' | 'smooth' | 'hybrid';
  */
 export type StageMotion = 'stand' | 'walk' | 'run';
 
-/** A screen of the game itself: breed (the Biomorphs loop) · studio (inspect one specimen) · world (ecosystem). */
-export type GameView = 'breed' | 'studio' | 'world';
+/**
+ * A screen of the game itself: breed (the Biomorphs loop) · plants (the plant breeder) ·
+ * studio (inspect one specimen) · world (ecosystem).
+ */
+export type GameView = 'breed' | 'plants' | 'studio' | 'world';
 /** The top-level screen: the main menu, or one of the game's. */
 export type AppView = 'menu' | GameView;
 
@@ -55,6 +58,7 @@ function initialView(): AppView {
       if (q.get('menu') === '1') return 'menu';
       if (q.get('studio') === '1' || q.get('bestiary') === '1') return 'studio';
       if (q.get('world') === '1') return 'world';
+      if (q.get('plants') === '1') return 'plants';
       // (safe mode asks for no screen: ?safe=1 opens the menu here as it does in production)
       if (import.meta.env.DEV && [...q.keys()].some((k) => k !== 'safe')) return 'breed';
     }
@@ -72,7 +76,7 @@ function initialView(): AppView {
 export function lastGameView(): GameView {
   try {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem(VIEW_KEY) : null;
-    if (v === 'breed' || v === 'studio' || v === 'world') return v;
+    if (v === 'breed' || v === 'plants' || v === 'studio' || v === 'world') return v;
   } catch {
     /* ignore */
   }

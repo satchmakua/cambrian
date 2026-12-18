@@ -34,6 +34,27 @@ import { PINE_TALL, TREE_TALL } from '../ValleyPlants';
 import { LOOK } from './GlobeCamera';
 import { PICK_EVERY, PICK_MOVE, PLANT_NEAR } from './plantsSeen';
 import { PlanetPlants, planetLookAt, plantWarmth } from './planetPlants';
+import { tellShown, useSownFlora, type Shown } from '../sown';
+
+/**
+ * A role's placed plants as the camera's finder lists them (sown.ts).
+ *
+ * @param lookOf - Each plant's species.
+ * @param at - Each plant's middle (x, y, z each).
+ * @param count - How many.
+ * @returns The plants.
+ */
+function shownFrom(
+  lookOf: readonly number[],
+  at: Float32Array,
+  count = lookOf.length,
+): Shown[] {
+  const out: Shown[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push({ look: lookOf[i], at: [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]], h: 0 });
+  }
+  return out;
+}
 
 const O = new THREE.Object3D();
 const BASIS = new THREE.Matrix4();
@@ -137,7 +158,8 @@ export function Trees({
 }): ReactElement {
   const q = useQuality();
   const { trees, pines } = useMemo(() => planetStands(ground), [ground]);
-  const flora = useMemo(() => groundFloraOf(ground.seed), [ground.seed]);
+  // (a ground's own species, with any plant the player sowed in one's place)
+  const flora = useSownFlora(() => groundFloraOf(ground.seed), [ground.seed], world);
   const looks = useMemo(() => plantLooks(flora, ['tree', 'pine']), [flora]);
   useEffect(() => () => disposeLooks(looks), [looks]);
   // (seen through the air: viewer/airShader.ts)
@@ -179,6 +201,18 @@ export function Trees({
     },
     [sets],
   );
+  // (where each species stands, for the camera sent to look at a sown one)
+  useEffect(() => {
+    const back = (['tree', 'pine'] as const).map((role) =>
+      tellShown(
+        `planet-${role}`,
+        role,
+        () => shownFrom(placed[role].lookOf, placed[role].at),
+        flora[role].map((s) => !!s.sown),
+      ),
+    );
+    return () => back.forEach((b) => b());
+  }, [placed, flora]);
   const skip = useMemo(
     () => ({ tree: new Uint8Array(trees.length), pine: new Uint8Array(pines.length) }),
     [trees, pines],

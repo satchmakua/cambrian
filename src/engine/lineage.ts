@@ -8,16 +8,26 @@
  */
 import type { Genome } from './genome';
 
-/** One creature in a lineage: its genome, its parent and its generation. */
-export interface LineageNode {
+/** What any family tree's member has: its id, its parent's, and its generation. */
+export interface LineageLink {
   id: string; // a session-unique counter string ("0", "1", …)
-  genome: Genome;
   parentId: string | null; // null for a root
   generation: number;
 }
 
+/**
+ * One member of a lineage: its genome (a creature's, unless said otherwise: the plant
+ * breeder's tree holds plants), its parent and its generation.
+ */
+export interface LineageNode<G = Genome> extends LineageLink {
+  genome: G;
+}
+
 /** A lineage's nodes, by id. */
-export type LineageNodes = Record<string, LineageNode>;
+export type LineageNodes<G = Genome> = Record<string, LineageNode<G>>;
+
+/** Any family tree's members, by id (what the helpers below walk). */
+type Links = Readonly<Record<string, LineageLink>>;
 
 /**
  * Direct children of `id`, ordered by creation (numeric id).
@@ -26,7 +36,7 @@ export type LineageNodes = Record<string, LineageNode>;
  * @param id - The parent's id.
  * @returns The children's ids.
  */
-export function childIdsOf(nodes: LineageNodes, id: string): string[] {
+export function childIdsOf(nodes: Links, id: string): string[] {
   return Object.values(nodes)
     .filter((n) => n.parentId === id)
     .map((n) => n.id)
@@ -41,7 +51,7 @@ export function childIdsOf(nodes: LineageNodes, id: string): string[] {
  * @param id - The node's id.
  * @returns The ids, root first.
  */
-export function pathToRoot(nodes: LineageNodes, id: string): string[] {
+export function pathToRoot(nodes: Links, id: string): string[] {
   const path: string[] = [];
   const seen = new Set<string>();
   let cur: string | null = id;
@@ -59,7 +69,7 @@ export function pathToRoot(nodes: LineageNodes, id: string): string[] {
  * @param nodes - The lineage.
  * @returns The root's id, or null when there is none.
  */
-export function rootId(nodes: LineageNodes): string | null {
+export function rootId(nodes: Links): string | null {
   const root = Object.values(nodes).find((n) => n.parentId === null);
   return root ? root.id : null;
 }
@@ -80,7 +90,7 @@ export interface TreeLayout {
  * @param root - The root's id.
  * @returns The layout.
  */
-export function layoutTree(nodes: LineageNodes, root: string): TreeLayout {
+export function layoutTree(nodes: Links, root: string): TreeLayout {
   const pos: Record<string, { x: number; y: number }> = {};
   let nextRow = 0;
   let maxDepth = 0;

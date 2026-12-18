@@ -22,7 +22,18 @@ import { LineMarks, STAR_OVER } from '../LineMarks';
 import { useStore } from '../../ui/store';
 import { Bushes } from './Bushes';
 import { Cover } from './Cover';
-import { CAMERA, GlobeCamera, pick, type CameraStart } from './GlobeCamera';
+import {
+  CAMERA,
+  GlobeCamera,
+  LOOK,
+  askLook,
+  pick,
+  type CameraStart,
+} from './GlobeCamera';
+import { nearestShown, takeSight, tellEye } from '../sown';
+import { groundFloraOf, type PlantRole } from '../../engine/flora';
+import { biomeOn, type PlanetGround } from '../../sim/planetGround';
+import type { Vec3 } from '../../sim/sphere';
 import { CAST, inSight, PlanetCast } from './PlanetCast';
 import { PlanetSky } from './PlanetSky';
 import { Trees } from './Trees';
@@ -38,11 +49,28 @@ export function PlanetScene(): ReactElement {
   useFrame(() => {
     const w = getWorld();
     if (w !== world) setWorld(w);
+    // (a sown plant asked to be seen: the camera goes in close over the one of its kind
+    // nearest where it looks — or, for ground cover not laid out about the camera yet,
+    // over the nearest ground it grows on)
+    const asked = takeSight();
+    if (asked) {
+      const G = (w.surface as PlanetSurface).ground;
+      const s = nearestShown(asked.role, asked.slot, LOOK.at);
+      const at = s ? unit(s.at) : groundOf(G, asked.role, asked.slot, LOOK.T);
+      if (at) {
+        // (a creature followed, or the documentary, would keep the camera from it)
+        const ui = useWorldUi.getState();
+        if (ui.documentary) ui.setDocumentary(false);
+        if (ui.follow) ui.setFollow(false);
+        askLook(at, asked.role === 'tree' || asked.role === 'pine' ? 18 : 9, 1.1);
+      }
+    }
   });
   const S = world.surface as PlanetSurface;
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
+  useEffect(() => tellEye(camera), [camera]);
   // (every coat countershaded against the planet's up, not the world's +Y: see setRadialUp)
   useEffect(() => {
     setRadialUp(true);
@@ -228,3 +256,53 @@ function PlanetDirector() {
   });
   return null;
 }
+/**
+ * A point's direction from the planet's middle.
+ *
+ * @param p - The point.
+ * @returns The unit vector.
+ */
+function unit(p: readonly [number, number, number]): Vec3 {
+  const l = Math.hypot(p[0], p[1], p[2]) || 1;
+  return [p[0] / l, p[1] / l, p[2] / l];
+}
+
+/**
+ * The nearest place to `near` on a ground a species grows on (any dry ground, for a
+ * species of no ground of its own): searched over points spread evenly round the planet.
+ *
+ * @param g - The planet's ground.
+ * @param role - The species' role.
+ * @param slot - Its place among its role's.
+ * @param near - Where to search from (a unit vector).
+ * @returns The place (a unit vector), or null where it grows nowhere.
+ */
+function groundOf(
+  g: PlanetGround,
+  role: PlantRole,
+  slot: number,
+  near: Vec3,
+): Vec3 | null {
+  const sp = groundFloraOf(g.seed)[role][slot];
+  if (!sp) return null;
+  const N = 3000;
+  let best: Vec3 | null = null;
+  let most = -2;
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (2 * (i + 0.5)) / N;
+    const r = Math.sqrt(1 - y * y);
+    const a = i * 2.399963229728653;
+    const p: Vec3 = [Math.cos(a) * r, y, Math.sin(a) * r];
+    const b = biomeOn(g, p);
+    const dry = b !== 'deep' && b !== 'shallow' && b !== 'ice';
+    const fits = sp.grounds.length > 0 ? sp.grounds.includes(b) : dry;
+    if (!fits) continue;
+    const d = p[0] * near[0] + p[1] * near[1] + p[2] * near[2];
+    if (d > most) {
+      most = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
