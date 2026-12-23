@@ -1,4 +1,4 @@
-import{b$ as j,v as s,V as T,a8 as B,w as K,aa as V,aP as _,aR as L,Y as Z,a0 as Y,$ as X,a1 as J,aK as Q,a6 as ee,a4 as te,aQ as oe,aO as ae,aM as ie,aN as se,c0 as ne,a_ as le,bS as re}from"./plantLook-C6zQ_5e_.js";import{bJ as M}from"./index-CrTktJZr.js";const O=.8,ce=[{at:-.5,zenith:"#0b1433",middle:"#182750",horizon:"#33466f",glow:"#4a5f94",cloudLit:"#5d6f9c",cloudShade:"#1c2746",light:"#9db8ff",sun:0,sky:"#7a8ee0",ground:"#343c54",ambient:1.12,env:.36},{at:-.22,zenith:"#152150",middle:"#36427a",horizon:"#6f6a92",glow:"#a8708f",cloudLit:"#8c7fa8",cloudShade:"#2c3157",light:"#a9b4f0",sun:0,sky:"#8f93dc",ground:"#403a50",ambient:1.1,env:.34},{at:.03,zenith:"#2c4685",middle:"#7d76a4",horizon:"#dc9f8b",glow:"#ff9a55",cloudLit:"#ffb58c",cloudShade:"#6b5a80",light:"#ffbd92",sun:.85,sky:"#b9b2dc",ground:"#6a4d3c",ambient:1.5,env:.42},{at:.22,zenith:"#3f74b6",middle:"#8fb0d0",horizon:"#ecd0ad",glow:"#ffcf8a",cloudLit:"#ffe2bd",cloudShade:"#9a94ab",light:"#ffc98c",sun:2,sky:"#c4d2ee",ground:"#7a6242",ambient:1.1,env:.52},{at:.5,zenith:"#2f72bd",middle:"#76aedb",horizon:"#c6dde6",glow:"#fff0cf",cloudLit:"#fffaf0",cloudShade:"#a9b7c8",light:"#ffefd2",sun:2.35,sky:"#c5dcfa",ground:"#7d6c48",ambient:.95,env:.6}],P=["zenith","middle","horizon","glow","cloudLit","cloudShade","sky","ground"],fe=e=>e.map(a=>({...Object.fromEntries([...P,"light"].map(t=>[t,new s(a[t])]))})),C=new WeakMap;function de(e){let a=C.get(e);return a||C.set(e,a=fe(e)),a}const he=new s("#a6bcff"),me=1.35,ve={zenith:new s("#7f8d9b"),middle:new s("#9caab4"),horizon:new s("#b9c4c9")},pe={zenith:new s("#5c6975"),middle:new s("#7b8993"),horizon:new s("#99a6ab")},ue={zenith:new s("#98a4b0"),middle:new s("#b4bec6"),horizon:new s("#cdd6da")};function ge(){const e=()=>new s;return{zenith:e(),middle:e(),horizon:e(),haze:e(),glow:e(),cloudLit:e(),cloudShade:e(),sun:new T(0,1,0),moon:new T(0,-1,0),light:{dir:new T(0,1,0),color:e(),intensity:0},sky:e(),ground:e(),ambient:0,env:0,hazeFrom:0,hazeTo:0,day:0,night:0,stars:0,cover:0}}const k=B.smoothstep,R=e=>.2126*e.r+.7152*e.g+.0722*e.b,d=new s,we={zenith:new s("#6b5040"),middle:new s("#957054"),horizon:new s("#bd8c62")},xe={zenith:new s("#8fa9c6"),middle:new s("#b3c6d8"),horizon:new s("#d5e0e8")},be=new s("#ff9f5e"),ye=new s("#e4edff"),ke=new s("#ffd08a"),Se=new s("#aebfd6"),F=new s(1,.74,.46);function Ne(e,a){const{dust:t,frost:o,flash:i,snow:c,autumn:l}=a,f=Math.max(.05,Math.min(1,R(e.horizon)/.7));for(const n of["zenith","middle","horizon"])o>0&&e[n].lerp(d.copy(xe[n]).multiplyScalar(f),.45*o),t>0&&e[n].lerp(d.copy(we[n]).multiplyScalar(f),.9*t),i>0&&e[n].lerp(F,.7*i);e.cloudLit.lerp(e.middle,.6*t),e.cloudShade.lerp(e.zenith,.6*t),e.light.color.lerp(ke,.3*l*e.day).lerp(ye,.5*Math.max(o,c*.6)*e.day).lerp(be,.65*t*e.day),e.light.intensity*=1-.5*t*e.day,e.ground.lerp(d.copy(Se).multiplyScalar(.35+.65*e.day),.7*c),e.sky.lerp(d.set(1,.8,.6),.45*t*e.day).lerp(F,.8*i),e.ambient=Math.max(O,e.ambient*(1-.2*t))+2.4*i,e.hazeTo=Math.max(230,e.hazeTo*(1-.45*t-.2*o)),e.haze.copy(e.horizon).lerp(e.middle,.32),e.stars*=1-t}function et(e,a,t,o=j,i=null){const c=(i==null?void 0:i.hours)??ce,l=de(c),f=e*Math.PI*2,n=Math.sin(f);t.sun.set(Math.cos(f)*.85,n,.42).normalize(),t.moon.set(-Math.cos(f)*.9,-n*.34+.08,-.8).normalize();let r=0;for(;r<c.length-2&&c[r+1].at<n;)r++;const x=c[r],v=c[r+1],u=k(n,x.at,v.at),g=m=>x[m]+(v[m]-x[m])*u;for(const m of P)t[m].copy(l[r][m]).lerp(l[r+1][m],u);t.day=k(n,-.1,.25),t.night=1-k(n,-.34,0);const{cloud:h,rain:S,snow:b}=a,y=h*h,U=Math.max(.045,R(t.horizon)/.7),G=b?ue:pe;for(const m of["zenith","middle","horizon"])d.copy(ve[m]).lerp(G[m],Math.min(1,S*1.2)).multiplyScalar(Math.min(1,U)),d.lerp(t[m],.55*t.night),t[m].lerp(d,y);d.copy(t.middle).multiplyScalar(1.12),t.cloudLit.lerp(d,y*.9),d.copy(t.zenith).multiplyScalar(.95),t.cloudShade.lerp(d,y*.8),t.glow.lerp(t.horizon,y*.85);const $=g("sun")*k(n,-.02,.06),H=me*((i==null?void 0:i.moon)??1)*k(-n,.06,.24),N=n>-.03;return t.light.dir.copy(N?t.sun:t.moon),t.light.dir.y=N?Math.max(t.light.dir.y,.16):t.light.dir.y*1.5+.12,t.light.dir.normalize(),N?t.light.color.copy(l[r].light).lerp(l[r+1].light,u).lerp(d.set(1,1,1),.7*y):t.light.color.copy(he),t.light.intensity=(N?$:H)*(1-(N?.72:.45)*h),t.sky.lerp(d.setRGB(.78,.83,.88).lerp(t.sky,t.night),.6*y),t.ambient=Math.max(O,g("ambient")*(1+.3*h)),t.env=g("env")*(1-.2*h),t.hazeFrom=55-35*h,t.hazeTo=780-200*h-260*S,i&&(t.hazeFrom*=i.haze[0],t.hazeTo*=i.haze[1]),t.haze.copy(t.horizon).lerp(t.middle,.32),t.stars=t.night*(1-k(h,.25,.8)),t.cover=.3+.7*h,Ne(t,o),t}const ze=`
+import{b$ as B,v as s,V as T,a8 as j,w as K,aa as V,aP as _,aR as L,Y as Z,a0 as Y,$ as X,a1 as J,aK as Q,a6 as ee,a4 as te,aQ as oe,aO as ae,aM as ie,aN as se,c0 as ne,a_ as le,bS as re}from"./plantLook-CGlblvIE.js";import{bK as M}from"./index-DtshtqO5.js";const O=.8,ce=[{at:-.5,zenith:"#0b1433",middle:"#182750",horizon:"#33466f",glow:"#4a5f94",cloudLit:"#5d6f9c",cloudShade:"#1c2746",light:"#9db8ff",sun:0,sky:"#7a8ee0",ground:"#343c54",ambient:1.12,env:.36},{at:-.22,zenith:"#152150",middle:"#36427a",horizon:"#6f6a92",glow:"#a8708f",cloudLit:"#8c7fa8",cloudShade:"#2c3157",light:"#a9b4f0",sun:0,sky:"#8f93dc",ground:"#403a50",ambient:1.1,env:.34},{at:.03,zenith:"#2c4685",middle:"#7d76a4",horizon:"#dc9f8b",glow:"#ff9a55",cloudLit:"#ffb58c",cloudShade:"#6b5a80",light:"#ffbd92",sun:.85,sky:"#b9b2dc",ground:"#6a4d3c",ambient:1.5,env:.42},{at:.22,zenith:"#3f74b6",middle:"#8fb0d0",horizon:"#ecd0ad",glow:"#ffcf8a",cloudLit:"#ffe2bd",cloudShade:"#9a94ab",light:"#ffc98c",sun:2,sky:"#c4d2ee",ground:"#7a6242",ambient:1.1,env:.52},{at:.5,zenith:"#2f72bd",middle:"#76aedb",horizon:"#c6dde6",glow:"#fff0cf",cloudLit:"#fffaf0",cloudShade:"#a9b7c8",light:"#ffefd2",sun:2.35,sky:"#c5dcfa",ground:"#7d6c48",ambient:.95,env:.6}],P=["zenith","middle","horizon","glow","cloudLit","cloudShade","sky","ground"],fe=e=>e.map(a=>({...Object.fromEntries([...P,"light"].map(t=>[t,new s(a[t])]))})),F=new WeakMap;function de(e){let a=F.get(e);return a||F.set(e,a=fe(e)),a}const he=new s("#a6bcff"),me=1.35,ve={zenith:new s("#7f8d9b"),middle:new s("#9caab4"),horizon:new s("#b9c4c9")},pe={zenith:new s("#5c6975"),middle:new s("#7b8993"),horizon:new s("#99a6ab")},ue={zenith:new s("#98a4b0"),middle:new s("#b4bec6"),horizon:new s("#cdd6da")};function we(){const e=()=>new s;return{zenith:e(),middle:e(),horizon:e(),haze:e(),glow:e(),cloudLit:e(),cloudShade:e(),sun:new T(0,1,0),moon:new T(0,-1,0),light:{dir:new T(0,1,0),color:e(),intensity:0},sky:e(),ground:e(),ambient:0,env:0,hazeFrom:0,hazeTo:0,day:0,night:0,stars:0,cover:0}}const k=j.smoothstep,R=e=>.2126*e.r+.7152*e.g+.0722*e.b,d=new s,ge={zenith:new s("#6b5040"),middle:new s("#957054"),horizon:new s("#bd8c62")},be={zenith:new s("#8fa9c6"),middle:new s("#b3c6d8"),horizon:new s("#d5e0e8")},xe=new s("#ff9f5e"),ye=new s("#e4edff"),ke=new s("#ffd08a"),Se=new s("#aebfd6"),C=new s(1,.74,.46);function Ne(e,a){const{dust:t,frost:o,flash:i,snow:c,autumn:l}=a,f=Math.max(.05,Math.min(1,R(e.horizon)/.7));for(const n of["zenith","middle","horizon"])o>0&&e[n].lerp(d.copy(be[n]).multiplyScalar(f),.45*o),t>0&&e[n].lerp(d.copy(ge[n]).multiplyScalar(f),.9*t),i>0&&e[n].lerp(C,.7*i);e.cloudLit.lerp(e.middle,.6*t),e.cloudShade.lerp(e.zenith,.6*t),e.light.color.lerp(ke,.3*l*e.day).lerp(ye,.5*Math.max(o,c*.6)*e.day).lerp(xe,.65*t*e.day),e.light.intensity*=1-.5*t*e.day,e.ground.lerp(d.copy(Se).multiplyScalar(.35+.65*e.day),.7*c),e.sky.lerp(d.set(1,.8,.6),.45*t*e.day).lerp(C,.8*i),e.ambient=Math.max(O,e.ambient*(1-.2*t))+2.4*i,e.hazeTo=Math.max(230,e.hazeTo*(1-.45*t-.2*o)),e.haze.copy(e.horizon).lerp(e.middle,.32),e.stars*=1-t}function et(e,a,t,o=B,i=null){const c=(i==null?void 0:i.hours)??ce,l=de(c),f=e*Math.PI*2,n=Math.sin(f);t.sun.set(Math.cos(f)*.85,n,.42).normalize(),t.moon.set(-Math.cos(f)*.9,-n*.34+.08,-.8).normalize();let r=0;for(;r<c.length-2&&c[r+1].at<n;)r++;const b=c[r],v=c[r+1],u=k(n,b.at,v.at),w=m=>b[m]+(v[m]-b[m])*u;for(const m of P)t[m].copy(l[r][m]).lerp(l[r+1][m],u);t.day=k(n,-.1,.25),t.night=1-k(n,-.34,0);const{cloud:h,rain:S,snow:x}=a,y=h*h,U=Math.max(.045,R(t.horizon)/.7),G=x?ue:pe;for(const m of["zenith","middle","horizon"])d.copy(ve[m]).lerp(G[m],Math.min(1,S*1.2)).multiplyScalar(Math.min(1,U)),d.lerp(t[m],.55*t.night),t[m].lerp(d,y);d.copy(t.middle).multiplyScalar(1.12),t.cloudLit.lerp(d,y*.9),d.copy(t.zenith).multiplyScalar(.95),t.cloudShade.lerp(d,y*.8),t.glow.lerp(t.horizon,y*.85);const $=w("sun")*k(n,-.02,.06),H=me*((i==null?void 0:i.moon)??1)*k(-n,.06,.24),N=n>-.03;return t.light.dir.copy(N?t.sun:t.moon),t.light.dir.y=N?Math.max(t.light.dir.y,.16):t.light.dir.y*1.5+.12,t.light.dir.normalize(),N?t.light.color.copy(l[r].light).lerp(l[r+1].light,u).lerp(d.set(1,1,1),.7*y):t.light.color.copy(he),t.light.intensity=(N?$:H)*(1-(N?.72:.45)*h),t.sky.lerp(d.setRGB(.78,.83,.88).lerp(t.sky,t.night),.6*y),t.ambient=Math.max(O,w("ambient")*(1+.3*h)),t.env=w("env")*(1-.2*h),t.hazeFrom=55-35*h,t.hazeTo=780-200*h-260*S,i&&(t.hazeFrom*=i.haze[0],t.hazeTo*=i.haze[1]),t.haze.copy(t.horizon).lerp(t.middle,.32),t.stars=t.night*(1-k(h,.25,.8)),t.cover=.3+.7*h,Ne(t,o),t}const ze=`
 varying vec3 vDir;
 void main() {
   vDir = position;
@@ -97,7 +97,7 @@ void main() {
   #include <colorspace_fragment>
   // (a slow gradient bands in eight bits without a little noise)
   gl_FragColor.rgb += (hash2(gl_FragCoord.xy) - 0.5) / 200.0;
-}`,W={uSkyHigh:{value:new s(.2,.4,.7)},uSkyLow:{value:new s(.7,.8,.85)},uSkyHills:{value:new s(.1,.15,.1)}},Te=[.24,.3,.2];function tt(e,a=null){const t=new s(...(a==null?void 0:a.hills)??Te),o=ge(),i={time:{value:0},cover:{value:0},stars:{value:0},night:{value:0},clear:{value:1}};return{material:new K({vertexShader:ze,fragmentShader:qe((a==null?void 0:a.sky.dome)??""),defines:e?{FINE:"",OCTAVES:5}:{OCTAVES:3},uniforms:{uZenith:{value:o.zenith},uMiddle:{value:o.middle},uHorizon:{value:o.horizon},uGlow:{value:o.glow},uCloudLit:{value:o.cloudLit},uCloudShade:{value:o.cloudShade},uSun:{value:o.sun},uMoon:{value:o.moon},uMark:{value:(a==null?void 0:a.mark)??new T(0,0,1)},..._,uTime:i.time,uCover:i.cover,uStars:i.stars,uNight:i.night,uClear:i.clear},side:V,depthWrite:!1,toneMapped:!1,fog:!1}),look:o,show:(l,f)=>{i.time.value=l,i.cover.value=o.cover,i.stars.value=o.stars,i.night.value=o.night,i.clear.value=1-Math.min(1,f*1.1),W.uSkyHigh.value.copy(o.zenith).lerp(o.middle,.45).lerp(o.cloudLit,.4*o.cover),W.uSkyLow.value.copy(o.horizon),W.uSkyHills.value.copy(o.haze).multiply(t)}}}const E=`
+}`,W={uSkyHigh:{value:new s(.2,.4,.7)},uSkyLow:{value:new s(.7,.8,.85)},uSkyHills:{value:new s(.1,.15,.1)}},Te=[.24,.3,.2];function tt(e,a=null){const t=new s(...(a==null?void 0:a.hills)??Te),o=we(),i={time:{value:0},cover:{value:0},stars:{value:0},night:{value:0},clear:{value:1}};return{material:new K({vertexShader:ze,fragmentShader:qe((a==null?void 0:a.sky.dome)??""),defines:e?{FINE:"",OCTAVES:5}:{OCTAVES:3},uniforms:{uZenith:{value:o.zenith},uMiddle:{value:o.middle},uHorizon:{value:o.horizon},uGlow:{value:o.glow},uCloudLit:{value:o.cloudLit},uCloudShade:{value:o.cloudShade},uSun:{value:o.sun},uMoon:{value:o.moon},uMark:{value:(a==null?void 0:a.mark)??new T(0,0,1)},..._,uTime:i.time,uCover:i.cover,uStars:i.stars,uNight:i.night,uClear:i.clear},side:V,depthWrite:!1,toneMapped:!1,fog:!1}),look:o,show:(l,f)=>{i.time.value=l,i.cover.value=o.cover,i.stars.value=o.stars,i.night.value=o.night,i.clear.value=1-Math.min(1,f*1.1),W.uSkyHigh.value.copy(o.zenith).lerp(o.middle,.45).lerp(o.cloudLit,.4*o.cover),W.uSkyLow.value.copy(o.horizon),W.uSkyHills.value.copy(o.haze).multiply(t)}}}const E=`
 float plates(vec2 k, out float own) {
   vec2 id = floor(k), at = fract(k);
   float d1 = 9.0, d2 = 9.0;
@@ -231,7 +231,7 @@ void kindGround(inout vec3 c, inout vec3 shine, vec3 p, float up, float mark, fl
   c = mix(c, vec3(0.16, 0.07, 0.02), rot * wet * 0.45);
   c *= 0.8 + 0.4 * mid;
 }
-`,Ce=`
+`,Fe=`
 ${E}
 void kindGround(inout vec3 c, inout vec3 shine, vec3 p, float up, float mark, float fw, float time) {
   vec2 q = p.xz;
@@ -273,7 +273,7 @@ void kindGround(inout vec3 c, inout vec3 shine, vec3 p, float up, float mark, fl
   stone = mix(stone, vec3(0.8, 0.6, 0.4), smoothstep(0.62, 0.72, thin) * 0.6);
   c = mix(c, stone * (0.8 + 0.4 * mid), rock * 0.9);
 }
-`,Fe=`
+`,Ce=`
 ${E}
 uniform vec3 uKindGlow;
 void kindGround(inout vec3 c, inout vec3 shine, vec3 p, float up, float mark, float fw, float time) {
@@ -302,7 +302,7 @@ void kindGround(inout vec3 c, inout vec3 shine, vec3 p, float up, float mark, fl
   float spore = smoothstep(0.86, 0.93, flatNoise(q * 3.6 + 13.0)) * close;
   shine += uKindGlow * spore * 0.22 * lit;
 }
-`,_e={forest:Ee,snow:Ie,swamp:Me,desert:Ce,volcanic:We,alien:Fe};function ot(e){return _e[e]}const Le={value:new s(.2,.9,.8)},at={value:0},z=16,w=512;function Oe(){const e=new Uint8Array(w*w*4),a=t=>(t+z)%z;for(let t=0;t<w;t++)for(let o=0;o<w;o++){const i=(o+.5)/w*z,c=(t+.5)/w*z,l=Math.floor(i),f=Math.floor(c);let n=9,r=9,x=0,v=0;for(let u=-1;u<=1;u++)for(let g=-1;g<=1;g++){const h=M(41,a(l+g),a(f+u),0),S=M(41,a(l+g),a(f+u),1),b=Math.hypot(l+g+.18+.64*h-i,f+u+.18+.64*S-c);b<n?(r=n,n=b,x=h,v=S):b<r&&(r=b)}e.set([x*255,v*255,Math.min(1,r-n)*255,255],(t*w+o)*4)}return e}let p=null;const Pe={get value(){return p||(p=new Z(Oe(),w,w),p.wrapS=p.wrapT=Y,p.magFilter=X,p.minFilter=J,p.generateMipmaps=!0,p.needsUpdate=!0,p)}},Re={value:0},De=`
+`,_e={forest:Ee,snow:Ie,swamp:Me,desert:Fe,volcanic:We,alien:Ce};function ot(e){return _e[e]}const Le={value:new s(.2,.9,.8)},at={value:0},z=16,g=512;function Oe(){const e=new Uint8Array(g*g*4),a=t=>(t+z)%z;for(let t=0;t<g;t++)for(let o=0;o<g;o++){const i=(o+.5)/g*z,c=(t+.5)/g*z,l=Math.floor(i),f=Math.floor(c);let n=9,r=9,b=0,v=0;for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++){const h=M(41,a(l+w),a(f+u),0),S=M(41,a(l+w),a(f+u),1),x=Math.hypot(l+w+.18+.64*h-i,f+u+.18+.64*S-c);x<n?(r=n,n=x,b=h,v=S):x<r&&(r=x)}e.set([b*255,v*255,Math.min(1,r-n)*255,255],(t*g+o)*4)}return e}let p=null;const Pe={get value(){return p||(p=new Z(Oe(),g,g),p.wrapS=p.wrapT=Y,p.magFilter=X,p.minFilter=J,p.generateMipmaps=!0,p.needsUpdate=!0,p)}},Re={value:0},De=`
 void kindWater(inout vec4 c, vec2 p, float deep, float time) {
   // sulphur clouds the edges, in rings
   float ring = smoothstep(0.55, 0.75, flatNoise(p * 0.35 + 4.0) * 0.6 + flatNoise(p * 0.9) * 0.4);
@@ -398,7 +398,7 @@ void kindWater(inout vec4 c, vec2 p, float deep, float time) {
 void kindWater(inout vec4 c, vec2 p, float deep, float time) {
   c.rgb *= mix(0.42, 1.0, uDay);
 }
-`,je=`
+`,Be=`
 uniform vec3 uKindGlow;
 void kindWater(inout vec4 c, vec2 p, float deep, float time) {
   // it brightens along its edges, and in slow threads that turn on themselves
@@ -409,7 +409,7 @@ void kindWater(inout vec4 c, vec2 p, float deep, float time) {
   float night = 1.0 - 0.72 * uDay;
   wShine = uKindGlow * step(0.0, deep) * night * (0.36 * edge + 0.2 * swirl);
 }
-`,Be={forest:Ae,snow:Ge,swamp:$e,desert:He,volcanic:De,alien:je};function Ke(e){return!e||e==="meadow"?"":Be[e]}const I=8,D={value:Array.from({length:I},()=>new re(0,0,0,0))},A={value:0},it={shallow:[.06,.2,.23],mid:[.032,.125,.16],deep:[.022,.09,.125],thick:2.1},Ve={shallow:[.13,.36,.33],mid:[.035,.19,.2],deep:[.006,.085,.105],thick:1.5};function st(e){D.value.forEach((a,t)=>{const o=e[t];o?a.set(o[0],o[1],o[2],o[3]):a.set(0,0,0,0)})}function nt(e){A.value=e}const Ze={value:50},q=e=>`vec3(${e.map(a=>a.toFixed(4)).join(", ")})`,Ye=`
+`,je={forest:Ae,snow:Ge,swamp:$e,desert:He,volcanic:De,alien:Be};function Ke(e){return!e||e==="meadow"?"":je[e]}const I=8,D={value:Array.from({length:I},()=>new re(0,0,0,0))},A={value:0},it={shallow:[.06,.2,.23],mid:[.032,.125,.16],deep:[.022,.09,.125],thick:2.1},Ve={shallow:[.13,.36,.33],mid:[.035,.19,.2],deep:[.006,.085,.105],thick:1.5};function st(e){D.value.forEach((a,t)=>{const o=e[t];o?a.set(o[0],o[1],o[2],o[3]):a.set(0,0,0,0)})}function nt(e){A.value=e}const Ze={value:50},q=e=>`vec3(${e.map(a=>a.toFixed(4)).join(", ")})`,Ye=`
 vec3 waterSway(vec3 q, float h, float tall, float deep, vec3 root, vec3 X, vec3 Z, vec3 up, float drop) {
   // (two level ways over the ground: a valley's east and south, a planet's own round it)
   #ifdef ROUND
@@ -430,7 +430,16 @@ vec3 waterSway(vec3 q, float h, float tall, float deep, vec3 root, vec3 X, vec3 
     q.xz += OWN(way) * 0.07;
     float lap = sin(uTime * 1.1 + q.x * 1.3 + ph * 3.0) * 0.5 + sin(uTime * 0.7 + q.z * 1.7 + ph) * 0.5;
     // (one raft over another, never through it)
-    q.y = deep + (drop - 3.0) * tall + 0.03 + 0.05 * fract(ph * 7.7) + 0.014 * lap;
+    q.y = deep + (drop - 3.0) * tall + 0.03 + 0.08 * fract(ph * 7.7) + 0.014 * lap;
+    return q;
+  }
+  if (drop < -0.5) {
+    // the stalk of a floating leaf: it bows with the swell, moored at both its ends
+    vec2 way = vec2(sin(uTime * 0.31 + ph * 2.0), cos(uTime * 0.27 + ph * 2.6));
+    float bow = 4.0 * h * max(0.0, 1.0 - h);
+    q.xz += OWN(way) * 0.07 * h;
+    q.xz += OWN(vec2(0.82, 0.57)) * sin(uTime * 0.75 - dot(at, vec2(0.16, 0.11)) - q.y * 0.75) * 0.12 * bow;
+    q.y = h * (deep + 0.03 + 0.08 * fract(ph * 7.7));
     return q;
   }
   #ifdef STIFF
@@ -657,6 +666,11 @@ vec3 waterOf(float d) {
           // (its foot is lost in the silt it stands in, not cut off at the bed)
           float silt = vBelow > 0.0 ? min(0.55, 0.12 + 0.45 * vInst.z) : 0.05;
           diffuseColor.a *= smoothstep(-0.02, silt, vFoot);
+          #ifdef STIFF
+          // (looked at along the water, a rush is lost in it a hand's breadth down)
+          float low = 1.0 - smoothstep(0.2, 0.6, gSlant);
+          diffuseColor.a *= 1.0 - low * smoothstep(0.02, 0.36, vBelow);
+          #endif
           #endif
           float lie = uSnow * step(vBelow, 0.0) * smoothstep(0.3, 1.0, vPlUp);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.83), lie * 0.6);
@@ -701,4 +715,4 @@ vec3 waterOf(float d) {
           #endif
           gl_FragColor.rgb = mix(gl_FragColor.rgb, seen, mirror * smoothstep(0.0, 0.12, vBelow));
         }
-        #endif`)};const x=JSON.stringify([o,t,a,i,c,l&&e.kind]);return n.customProgramCacheKey=()=>`waterplant ${x}`,n}export{Pe as F,Le as K,it as P,W as S,Re as W,at as a,et as b,lt as c,st as d,nt as e,I as f,ot as g,Ze as h,tt as s,Ke as w};
+        #endif`)};const b=JSON.stringify([o,t,a,i,c,l&&e.kind]);return n.customProgramCacheKey=()=>`waterplant ${b}`,n}export{Pe as F,Le as K,it as P,W as S,Re as W,at as a,et as b,lt as c,st as d,nt as e,I as f,ot as g,Ze as h,tt as s,Ke as w};
