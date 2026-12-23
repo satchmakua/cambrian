@@ -1,1 +1,0 @@
-import{r as s,g as p,j as u}from"./index-Ddwdij_7.js";import{a as i}from"./CreatureViewer-B6RKUD_x.js";import"./plantLook-xD3cMhTM.js";function c({genome:r,skinMode:t,paused:e,onSlow:o}){const a=s.useMemo(()=>p(r),[r]);return u.jsx(i,{phenotype:a,skinMode:t,backdrop:!0,paused:e,onSlow:o})}export{c as default};
