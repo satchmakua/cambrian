@@ -1,0 +1,1 @@
+import{j as t,T as r}from"./index-B75gN7be.js";function i(s){return s>0?` graded tier-${r[s].id}`:""}function n({tier:s}){const e=r[s];return t.jsx("span",{className:`tier-pill tier-${e.id}`,title:`${e.name}: ${e.says}`,children:e.name})}export{n as T,i as g};
