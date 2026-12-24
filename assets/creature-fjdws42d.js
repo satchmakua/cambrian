@@ -1,0 +1,1 @@
+import{c,i as r,K as f,aO as i,bP as p}from"./index-BJ43GlHe.js";const e=new WeakMap;function d(t){const n=e.get(t);if(n)return n;const{phenotype:s}=c(t),a=r(s).nearest,o={latin:p(t,a),taxon:f(a,i(s,a))};return e.set(t,o),o}export{d as n};
