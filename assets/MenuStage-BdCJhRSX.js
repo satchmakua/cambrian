@@ -1,0 +1,1 @@
+import{r as a,a2 as p,j as s}from"./index-BMary8hI.js";import{C as i}from"./CreatureViewer-fcahUQ9k.js";import"./plantLook-zbHF-g33.js";import"./rockShape-D3YCbZDS.js";import"./framing-CXhJEnYh.js";function f({genome:r,paused:t,onSlow:o}){const e=a.useMemo(()=>p(r),[r]);return s.jsx(i,{phenotype:e,backdrop:!0,paused:t,onSlow:o})}export{f as default};
