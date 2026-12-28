@@ -5,18 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cambrian — evolve an alien</title>
     <meta name="description" content="Breed strange creatures from a genome that grows them, let them loose in a valley or on a planet of your own design, and watch what becomes of them." />
-    <!-- (a trilobite, drawn inline: no file to fetch) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143b61'/%3E%3Cpath d='M16 4c6.5 0 10.5 3.2 10.5 7.2 0 1.1-.8 1.8-1.9 1.8H7.4c-1.1 0-1.9-.7-1.9-1.8C5.5 7.2 9.5 4 16 4z' fill='%23ffd04a'/%3E%3Cpath d='M8 16h16M8.8 19h14.4M10 22h12M11.6 25h8.8M13.6 28h4.8' stroke='%23ffd04a' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16 14.5v13' stroke='%23143b61' stroke-width='1.2'/%3E%3C/svg%3E" />
-    <!-- The game's faces (src/fonts.css), linked here so the page is set in them before any script has run -->
-    <!-- What is on screen before any script has run: the menu's panel of glass with the game's name and a
-         word that it is loading. The app replaces it when it mounts. -->
+    <!-- (the eye, drawn inline: no file to fetch) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d211c'/%3E%3Cpath d='M1.5 16C7 6.5 25 6.5 30.5 16 25 25.5 7 25.5 1.5 16z' fill='%23080a07'/%3E%3Ccircle cx='16' cy='16' r='7.6' fill='%23f0b23a'/%3E%3Cpath d='M16 8.6c2.5 4.6 2.5 10.2 0 14.8-2.5-4.6-2.5-10.2 0-14.8z' fill='%23080a07'/%3E%3Ccircle cx='13' cy='12.6' r='1.3' fill='%23fff6d8'/%3E%3C/svg%3E" />
+    <!-- The faces of both looks (one is fetched only where it is used), linked here so the page is set in them before any script has run -->
+    <!-- What is on screen before any script has run: the game's name and a word that it is loading. The app replaces it when it mounts. -->
     <script>
-      /* (the look last worn, known before anything is painted: src/ui/look/look.ts) */
-      try {
-        var look = /[?&]look=(\w+)/.exec(location.search);
-        look = look ? look[1] : localStorage.getItem('cambrian.look');
-        if (look === 'raptor') document.documentElement.dataset.look = look;
-      } catch (e) {}
+      /* (the look to wear, known before anything is painted: src/ui/look/look.ts) */
+      (function () {
+        var asked = new URLSearchParams(location.search).get('look'), kept = null;
+        try { kept = localStorage.getItem('cambrian.wears'); } catch (e) {}
+        if ((asked === 'now' || asked === 'raptor' ? asked : kept) !== 'now') document.documentElement.dataset.look = 'raptor';
+      })();
     </script>
     <style>
       html, body { margin: 0; height: 100%; color: #f4f8fc; font-family: 'Asap Variable', 'Asap', 'Segoe UI', sans-serif; background: radial-gradient(110% 95% at 66% 44%, #1f5480 0%, #143b61 34%, #0b2540 68%, #061629 100%) #0a1f33; }
@@ -33,8 +32,8 @@
       /* (as the menu on a narrow screen, so the name stays where it is) */
       @media (max-width: 760px) { .shell { top: 10px; left: 10px; right: 10px; width: auto; } .shell h1 { font-size: 40px; } }
     </style>
-    <script type="module" crossorigin src="./assets/index-DYUfDwlQ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-SzQGSFlw.css">
+    <script type="module" crossorigin src="./assets/index-D9IBQTcC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D-oHtl8g.css">
   </head>
   <body>
     <div id="app">
