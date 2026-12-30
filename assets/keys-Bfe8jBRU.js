@@ -1,0 +1,1 @@
+const n=new Set(["text","search","url","tel","email","password","number",""]);function a(r){const t=r;if(!t||typeof t.tagName!="string")return!1;if(t.isContentEditable)return!0;const e=t.tagName.toUpperCase();return e==="TEXTAREA"?!0:e==="INPUT"&&n.has((t.type??"").toLowerCase())}export{a as t};
