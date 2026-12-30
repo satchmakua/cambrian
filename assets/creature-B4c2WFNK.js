@@ -1,0 +1,1 @@
+import{c,i as r,K as f,bk as i,cv as l}from"./index-DzFqq5pK.js";function d(n){return n.name??n.latin??p(n.genome).latin}const s=new WeakMap;function p(n){const a=s.get(n);if(a)return a;const{phenotype:e}=c(n),t=r(e).nearest,o={latin:l(n,t),taxon:f(t,i(e,t))};return s.set(n,o),o}export{d as c,p as n};
